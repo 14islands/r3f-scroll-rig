@@ -1,7 +1,7 @@
 {
-  "main": "../dist/scrollbar.cjs.js",
-  "module": "../dist/scrollbar.js",
-  "types": "../dist/scrollbar/index.d.ts",
+  "main": "../dist/scrollbar.cjs",
+  "module": "../dist/scrollbar.module.js",
+  "types": "../dist/src/scrollbar/index.d.ts",
   "type": "module",
   "exports": {
     "types": "./dist/scrollbar/index.d.ts",
