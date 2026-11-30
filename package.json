@@ -15,7 +15,7 @@
       "default": "./dist/scrollrig.css"
     },
     "./scrollbar": {
-      "types": "./dist/scrollbar/index.d.ts",
+      "types": "./dist/src/scrollbar/index.d.ts",
       "require": "./dist/scrollbar.cjs",
       "import": "./dist/scrollbar.modern.js"
     },
