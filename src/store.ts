@@ -10,8 +10,6 @@ interface ScrollRigStore {
   globalRender: boolean
   globalPriority: number
   globalClearDepth: boolean
-  globalRenderQueue: false | any[]
-  clearGlobalRenderQueue: () => void
   isCanvasAvailable: boolean
   hasSmoothScrollbar: boolean
   canvasChildren: Record<string, any | undefined>
@@ -36,9 +34,6 @@ const useCanvasStore = create<ScrollRigStore>((set) => ({
   globalRender: true,
   globalPriority: config.PRIORITY_GLOBAL,
   globalClearDepth: false,
-
-  globalRenderQueue: false,
-  clearGlobalRenderQueue: () => set(() => ({ globalRenderQueue: false })),
 
   // true if WebGL initialized without errors
   isCanvasAvailable: false,

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- `SmoothScrollbar`
+  - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
+  - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
+  - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
+  - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
+  - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
+- `GlobalRenderer` / `requestRender`
+  - Perf: render requests are tracked as a layer bitmask outside the zustand store. Before, the store was updated every frame, which re-ran every `useCanvasStore` selector in the app.
+  - Breaking (internal): `globalRenderQueue` and `clearGlobalRenderQueue` were removed from the store.
+- `useWindowSize`
+  - Perf: all hook instances share one ResizeObserver instead of one per tracker, and it's no longer recreated on every resize.
+- `useImageAsTexture`
+  - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
+
 ## v8.15.0
 
 - `useWindowSize`

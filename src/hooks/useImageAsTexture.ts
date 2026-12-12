@@ -40,7 +40,10 @@ function useTextureLoader() {
 
 function useImageAsTexture(
   imgRef: RefObject<HTMLImageElement>,
-  { initTexture = true, premultiplyAlpha = 'default' } = {}
+  {
+    initTexture = true,
+    premultiplyAlpha = 'default',
+  }: { initTexture?: boolean; premultiplyAlpha?: PremultiplyAlpha } = {}
 ) {
   const gl = useThree((s) => s.gl)
   const size = useWindowSize()

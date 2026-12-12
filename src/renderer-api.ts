@@ -3,14 +3,15 @@ import { Vector2, WebGLRenderer, Scene, Camera } from 'three'
 import { invalidate } from '@react-three/fiber'
 
 import { setAllCulled } from './utils/helpers'
-import { useCanvasStore } from './store'
 
 const viewportSize = new Vector2()
 
 // Flag that we need global rendering (full screen)
+// Layer 0 is always included in a global render pass
 export const requestRender = (layers = [0]) => {
-  useCanvasStore.getState().globalRenderQueue = useCanvasStore.getState().globalRenderQueue || [0]
-  useCanvasStore.getState().globalRenderQueue = [...(useCanvasStore.getState().globalRenderQueue || []), ...layers]
+  let mask = config.globalRenderMask | 1
+  for (let i = 0; i < layers.length; i++) mask |= 1 << layers[i]
+  config.globalRenderMask = mask
 }
 
 export const renderScissor = ({

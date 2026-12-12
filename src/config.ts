@@ -2,6 +2,8 @@
 
 // avoid Three types to ease tree shaking
 type PreloadCallback = (gl: any, scene: any, camera: any) => void
+// minimal Lenis shape, avoids a runtime import
+type SmoothScrollbarInstance = { isScrolling: boolean | 'native' | 'smooth' }
 
 export const config = {
   // Execution order for useFrames (highest = last render)
@@ -14,4 +16,11 @@ export const config = {
 
   // Global rendering props
   preloadQueue: [] as PreloadCallback[],
+
+  // Layers requested for the next global render pass, as a three.js Layers bitmask (0 = no request).
+  // Kept outside the zustand store: it changes every frame and nothing needs to re-render on it.
+  globalRenderMask: 0,
+
+  // Lenis instances driven by the R3F frameloop (see ScrollbarFrameloop)
+  smoothScrollbars: new Set<SmoothScrollbarInstance>(),
 }

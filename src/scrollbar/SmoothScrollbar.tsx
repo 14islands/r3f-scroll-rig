@@ -3,10 +3,16 @@ import Lenis, { ScrollCallback, VirtualScrollCallback } from 'lenis'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useCanvasStore } from '../store'
+import { config as globalConfig } from '../config'
 import { ISmoothScrollbar, ScrollToTarget, ScrollToConfig } from './SmoothScrollbarTypes'
 
 const POINTER_EVENTS_ENABLE_VELOCITY = 1
 const POINTER_EVENTS_DISABLE_VELOCITY = 1.5
+
+// An external frameloop (R3F with frameloop="demand") stops calling us while idle.
+// If more time than this passed since the last call, treat the call as the first frame of a new run.
+const IDLE_GAP_MS = 100
+const FRAME_MS = 1000 / 60
 
 const SmoothScrollbarImpl = (
   {
@@ -27,6 +33,7 @@ const SmoothScrollbarImpl = (
 ) => {
   const lenis = useRef<Lenis>()
   const preventPointer = useRef(false)
+  const rafInProgress = useRef(false)
   const globalScrollState = useCanvasStore((s) => s.scroll)
 
   // Expose lenis imperative API
@@ -36,7 +43,10 @@ const SmoothScrollbarImpl = (
     on: (event: 'scroll' | 'virtual-scroll', cb: ScrollCallback | VirtualScrollCallback) =>
       // @ts-ignore
       lenis.current?.on(event, cb),
-    scrollTo: (target: ScrollToTarget, props: ScrollToConfig) => lenis.current?.scrollTo(target, props),
+    scrollTo: (target: ScrollToTarget, props: ScrollToConfig) => {
+      lenis.current?.scrollTo(target, props)
+      invalidate() // start the frameloop in case it's idle
+    },
     raf: (time: number) => lenis.current?.raf(time),
     __lenis: lenis.current,
   }))
@@ -65,30 +75,44 @@ const SmoothScrollbarImpl = (
     // Set up scroll containers - allows scrolling without resizing window on iOS/mobile
     const html = document.documentElement
     const wrapper = document.body
-    const content = document.body.firstElementChild
+    const content = document.body.firstElementChild as HTMLElement
 
     html.classList.toggle('ScrollRig-scrollHtml', scrollInContainer)
     wrapper.classList.toggle('ScrollRig-scrollWrapper', scrollInContainer)
 
-    if (scrollInContainer) {
-      Object.assign(config, {
-        smoothTouch: true,
-        wrapper,
-        content,
-      })
-    }
-
-    lenis.current = new Lenis({
+    const instance = new Lenis({
       orientation: horizontal ? 'horizontal' : 'vertical',
       ...config,
+      // don't mutate the `config` prop: callers often pass a shared object
+      ...(scrollInContainer ? { wrapper, content } : {}),
       // override and disable all smooth settings if scrollbar is disabled
-      ...(!enabled ? { smoothWheel: false, syncTouch: false, smoothTouch: false } : {}),
+      ...(!enabled ? { smoothWheel: false, syncTouch: false } : {}),
     })
+    lenis.current = instance
 
     // let r3f drive the frameloop
     let removeEffect: () => void
     if (addEffect) {
-      removeEffect = addEffect((time: number) => lenis.current?.raf(time))
+      // ScrollbarFrameloop requests the next frame while this instance smooth scrolls
+      globalConfig.smoothScrollbars.add(instance)
+      let lastTime = 0
+      const removeLenisEffect = addEffect((time: number) => {
+        // Lenis derives its frame delta from the previous raf() call. After the loop was idle
+        // that delta is the whole idle time, and the first frame would jump straight to the target.
+        // Advance one 60Hz frame instead (same as Lenis does for its own autoRaf loop).
+        if (time - lastTime > IDLE_GAP_MS) instance.time = time - FRAME_MS
+        lastTime = time
+        rafInProgress.current = true
+        try {
+          instance.raf(time)
+        } finally {
+          rafInProgress.current = false
+        }
+      })
+      removeEffect = () => {
+        removeLenisEffect()
+        globalConfig.smoothScrollbars.delete(instance)
+      }
     } else {
       // manual animation frame
       // TODO use framer motion / popmotion render loop?
@@ -133,7 +157,10 @@ const SmoothScrollbarImpl = (
 
       onScroll && onScroll({ scroll, limit, velocity, direction, progress })
 
-      invalidate() // demand a R3F frame on scroll
+      // demand a R3F frame on scroll
+      // Scroll events from our own raf() are already inside the R3F frame being rendered;
+      // ScrollbarFrameloop requests the next one if Lenis is still animating.
+      if (!rafInProgress.current) invalidate()
     }
 
     _lenis?.on('scroll', _onScroll)
@@ -147,12 +174,15 @@ const SmoothScrollbarImpl = (
         __lenis: _lenis,
         scrollTo: (...args) => {
           _lenis?.scrollTo(...args)
+          invalidate() // start the frameloop in case it's idle
         },
         onScroll: (cb: ScrollCallback) => {
-          _lenis?.on('scroll', cb)
-          // @ts-ignore
-          _lenis?.emit() // send current scroll to new subscriber
-          return () => _lenis?.off('scroll', cb)
+          if (!_lenis) return () => {}
+          _lenis.on('scroll', cb)
+          // send current scroll to the new subscriber only
+          // (lenis.emit() would call every listener again: N subscribers = N² calls on mount)
+          cb(_lenis)
+          return () => _lenis.off('scroll', cb)
         },
       })
 

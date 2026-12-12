@@ -11,6 +11,7 @@ import { OrthographicCamera } from './OrthographicCamera'
 
 import { GlobalChildren } from './GlobalChildren'
 import { GlobalRenderer } from './GlobalRenderer'
+import { ScrollbarFrameloop } from './ScrollbarFrameloop'
 import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 
 import { config } from '../config'
@@ -120,6 +121,7 @@ const GlobalCanvasImpl = ({
       {typeof children === 'function' ? children(<GlobalChildren />) : <GlobalChildren>{children}</GlobalChildren>}
 
       <ResizeManager />
+      <ScrollbarFrameloop />
     </As>
   )
 }

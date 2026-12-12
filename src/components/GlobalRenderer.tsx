@@ -36,27 +36,19 @@ export const GlobalRenderer = () => {
 
   // GLOBAL RENDER LOOP
   useFrame(({ camera, scene }) => {
-    const globalRenderQueue = useCanvasStore.getState().globalRenderQueue
+    const renderMask = config.globalRenderMask
 
     // Render if requested or if always on
-    if (frameloop === 'always' || globalRenderQueue) {
-      // render default layer, scene, camera
-      camera.layers.disableAll()
-      if (globalRenderQueue) {
-        // @ts-ignore
-        globalRenderQueue.forEach((layer) => {
-          camera.layers.enable(layer)
-        })
-      } else {
-        camera.layers.enable(0)
-      }
+    if (frameloop === 'always' || renderMask) {
+      // render requested layers, or the default layer
+      camera.layers.mask = renderMask || 1
 
       // render as HUD over any other renders by default
       globalClearDepth && gl.clearDepth()
       gl.render(scene, camera)
     }
     // cleanup for next frame
-    useCanvasStore.getState().clearGlobalRenderQueue()
+    config.globalRenderMask = 0
   }, globalPriority) // Take over rendering
 
   return null
