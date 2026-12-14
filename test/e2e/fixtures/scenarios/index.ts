@@ -1,0 +1,22 @@
+import type { ComponentType } from 'react'
+import basic from './basic'
+import tunnel from './tunnel'
+import persist from './persist'
+import viewport from './viewport'
+import renderApi from './render-api'
+import post from './post'
+import tracker from './tracker'
+import powerups from './powerups'
+import canvas from './canvas'
+
+export const scenarios: Record<string, ComponentType> = {
+  basic,
+  tunnel,
+  persist,
+  viewport,
+  'render-api': renderApi,
+  post,
+  tracker,
+  powerups,
+  canvas,
+}

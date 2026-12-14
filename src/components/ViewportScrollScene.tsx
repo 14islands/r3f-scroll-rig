@@ -25,6 +25,8 @@ interface IViewportScrollScene {
   priority?: number
   hud?: boolean // clear depth to render on top
   camera?: any
+  // anything else is passed through to the children
+  [key: string]: any
 }
 
 export interface ViewportScrollSceneChildProps {
@@ -63,6 +65,7 @@ const Viewport = ({
   ...props
 }: IViewportScrollScene & Tracker) => {
   const scene = useThree((s) => s.scene)
+  const invalidate = useThree((s) => s.invalidate)
   const get = useThree((state) => state.get)
   const setEvents = useThree((state) => state.setEvents)
 
@@ -70,8 +73,17 @@ const Viewport = ({
 
   // Hide scene when outside of viewport if `hideOffscreen` or set to `visible` prop
   useLayoutEffect(() => {
-    scene.visible = hideOffscreen ? inViewport && visible : visible
+    const isVisible = hideOffscreen ? inViewport && visible : visible
+    if (scene.visible === isVisible) return
+    scene.visible = isVisible
+    // visibility can change without a scroll (layout shift, resize, jump): ask for a frame
+    invalidate()
   }, [inViewport, hideOffscreen, visible])
+
+  // The tracker re-measured (resize, reflow): bounds changed outside of scrolling, ask for a frame
+  useLayoutEffect(() => {
+    invalidate()
+  }, [rect, scale])
 
   // From: https://github.com/pmndrs/drei/blob/d22fe0f58fd596c7bfb60a7a543cf6c80da87624/src/web/View.tsx#L80
   useEffect(() => {

@@ -8,6 +8,28 @@
   - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
   - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
   - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
+  - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
+- `GlobalCanvas`
+  - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+- `ScrollScene`
+  - Fix: `scissor` mode rendered nothing. `renderScissor` was called with `portalScene` instead of `scene`.
+  - Fix: with `frameloop="demand"`, a mesh could stay hidden or in its old place when the element moved without scrolling (layout change, reflow, resize, jump). Visibility and position changes now request a frame.
+  - Fix: TypeScript: unknown props are allowed (they were always passed to the children).
+- `ViewportScrollScene`
+  - Fix: same missing frame requests as `ScrollScene` on visibility and tracker changes.
+  - Fix: TypeScript: unknown props are allowed.
+- `GlobalRenderer`
+  - Fix: when the last visible mesh hid (offscreen, or an inactive persistent mesh), its last image stayed on the canvas. One more frame is now rendered to clear it.
+- `useScrollRig`
+  - Fix: TypeScript: `reflowCompleted` was returned but missing from the type.
+- `StickyScrollScene`
+  - Fix: the mesh was centered on the parent horizontally. It now follows the sticky element's horizontal offset.
+- `WebGLImage`
+  - Fix: the mesh ignored the `scale` prop and rendered 1x1px.
+  - Fix: with `frameloop="demand"`, the image only appeared on the next scroll after loading.
+  - Fix: TypeScript: `invalidateFrameLoop` is optional, and builds with newer `@types/three`.
+- Tests
+  - Browser test suite in `test/e2e` (Playwright + Chromium): scroll lockstep, alignment, demand rendering, draw calls, prop tunneling, persistent meshes, post-processing, powerups, scrollbar API and lifecycle. Run with `yarn test:e2e`, see `test/e2e/README.md`.
 - `GlobalRenderer` / `requestRender`
   - Perf: render requests are tracked as a layer bitmask outside the zustand store. Before, the store was updated every frame, which re-ran every `useCanvasStore` selector in the app.
   - Breaking (internal): `globalRenderQueue` and `clearGlobalRenderQueue` were removed from the store.

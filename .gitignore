@@ -2,3 +2,9 @@ node_modules
 link*
 .DS_Store
 yarn-error.log
+
+# e2e test output
+test/e2e/.out
+test/e2e/.results
+test/e2e/.report
+tsconfig.tsbuildinfo

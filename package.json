@@ -40,7 +40,10 @@
     "build-default": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis src/index.ts",
     "build-scrollbar": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis src/scrollbar/index.ts -o dist/scrollbar.js",
     "build-powerups": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis,@react-three/drei=@react-three/drei,@14islands/r3f-scroll-rig=@14islands/r3f-scroll-rig --external=@14islands/r3f-scroll-rig powerups/index.ts -o dist/powerups.js",
-    "dev": "microbundle watch"
+    "dev": "microbundle watch",
+    "test:e2e": "playwright test -c test/e2e/playwright.config.ts",
+    "test:e2e:dist": "RIG_TARGET=dist playwright test -c test/e2e/playwright.config.ts",
+    "test:e2e:serve": "node test/e2e/server.mjs --watch"
   },
   "repository": {
     "type": "git",
@@ -73,10 +76,12 @@
     "zustand": "^3.4.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@react-three/drei": "^9.77.0",
     "@react-three/fiber": "^8.13.3",
     "@types/debounce": "^1.2.1",
     "@types/react": "^18.0.25",
+    "esbuild": "^0.25.0",
     "microbundle": "^0.15.1",
     "react": "^18.1.0",
     "react-dom": "^18.1.0",

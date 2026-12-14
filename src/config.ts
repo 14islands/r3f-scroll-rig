@@ -21,6 +21,9 @@ export const config = {
   // Kept outside the zustand store: it changes every frame and nothing needs to re-render on it.
   globalRenderMask: 0,
 
+  // Set by renderScissor/renderViewport when they drew in the current frame (reset by GlobalRenderer)
+  scenePassRendered: false,
+
   // Lenis instances driven by the R3F frameloop (see ScrollbarFrameloop)
   smoothScrollbars: new Set<SmoothScrollbarInstance>(),
 }

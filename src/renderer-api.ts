@@ -34,6 +34,7 @@ export const renderScissor = ({
   clearDepth && gl.clearDepth()
   gl.render(scene, camera)
   gl.setScissorTest(false)
+  config.scenePassRendered = true
 }
 
 export const renderViewport = ({
@@ -60,6 +61,7 @@ export const renderViewport = ({
   gl.render(scene, camera)
   gl.setScissorTest(false)
   gl.setViewport(0, 0, viewportSize.x, viewportSize.y)
+  config.scenePassRendered = true
 }
 
 export const preloadScene = (

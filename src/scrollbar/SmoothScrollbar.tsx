@@ -82,6 +82,9 @@ const SmoothScrollbarImpl = (
 
     const instance = new Lenis({
       orientation: horizontal ? 'horizontal' : 'vertical',
+      // Listen on window: disablePointerOnScroll sets pointer-events:none on <html>, after which
+      // wheel events no longer reach the body wrapper and scrolling stops after the first event
+      ...(scrollInContainer ? { eventsTarget: window } : {}),
       ...config,
       // don't mutate the `config` prop: callers often pass a shared object
       ...(scrollInContainer ? { wrapper, content } : {}),

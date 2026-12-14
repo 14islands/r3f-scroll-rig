@@ -130,6 +130,11 @@ export const GlobalCanvas = ({ children, onError, ...props }: IGlobalCanvas) => 
   useLayoutEffect(() => {
     document.documentElement.classList.add('js-has-global-canvas')
     useCanvasStore.setState({ isCanvasAvailable: true })
+    return () => {
+      // without a canvas nothing runs the R3F frameloop: SmoothScrollbar must go back to its own
+      document.documentElement.classList.remove('js-has-global-canvas')
+      useCanvasStore.setState({ isCanvasAvailable: false })
+    }
   }, [])
 
   return (
