@@ -74,10 +74,16 @@ const versions = {
   target,
   rig: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
   ...Object.fromEntries(
-    ['react', 'react-dom', '@react-three/fiber', '@react-three/drei', 'three', 'lenis', 'zustand'].map((n) => [
-      n,
-      versionOf(n),
-    ])
+    [
+      'react',
+      'react-dom',
+      '@react-three/fiber',
+      '@react-three/drei',
+      'three',
+      'lenis',
+      'zustand',
+      '@14islands/react-page-transitions',
+    ].map((n) => [n, versionOf(n)])
   ),
 }
 

@@ -11,6 +11,10 @@
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+- `UseCanvas` / `useCanvas`
+  - Fix: with several users of one `id` (a mesh pre-rendered in the `GlobalCanvas` children plus one on each page), the props of whichever user updated last won. A re-render of the pre-rendered user (a new `track={{}}`) took the mesh away from the page, and on a direct page load the canvas mounted last and its user won from the start. Each user now keeps its own props: users on the page override users inside the canvas, then the most recently mounted user wins. See "Render Props" under `UseCanvas` in `docs/api.md`.
+  - Fix: a new user of an already mounted `id` passes its props to the child in the same commit. Before, it waited for the next effect.
+  - The store's `renderToCanvas`, `updateCanvas` and `removeFromCanvas` take an optional user instance. Calls without one act on the newest user, as before.
 - `ScrollScene`
   - Fix: `scissor` mode rendered nothing. `renderScissor` was called with `portalScene` instead of `scene`.
   - Fix: with `frameloop="demand"`, a mesh could stay hidden or in its old place when the element moved without scrolling (layout change, reflow, resize, jump). Visibility and position changes now request a frame.
@@ -29,7 +33,7 @@
   - Fix: with `frameloop="demand"`, the image only appeared on the next scroll after loading.
   - Fix: TypeScript: `invalidateFrameLoop` is optional, and builds with newer `@types/three`.
 - Tests
-  - Browser test suite in `test/e2e` (Playwright + Chromium): scroll lockstep, alignment, demand rendering, draw calls, prop tunneling, persistent meshes, post-processing, powerups, scrollbar API and lifecycle. Run with `yarn test:e2e`, see `test/e2e/README.md`.
+  - Browser test suite in `test/e2e` (Playwright + Chromium): scroll lockstep, alignment, demand rendering, draw calls, prop tunneling, persistent meshes, page transitions (`@14islands/react-page-transitions`), post-processing, powerups, scrollbar API and lifecycle. Run with `yarn test:e2e`, see `test/e2e/README.md`.
 - `GlobalRenderer` / `requestRender`
   - Perf: render requests are tracked as a layer bitmask outside the zustand store. Before, the store was updated every frame, which re-ran every `useCanvasStore` selector in the app.
   - Breaking (internal): `globalRenderQueue` and `clearGlobalRenderQueue` were removed from the store.

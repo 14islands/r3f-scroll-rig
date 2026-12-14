@@ -8,6 +8,7 @@ import post from './post'
 import tracker from './tracker'
 import powerups from './powerups'
 import canvas from './canvas'
+import transitions from './transitions'
 
 export const scenarios: Record<string, ComponentType> = {
   basic,
@@ -19,4 +20,5 @@ export const scenarios: Record<string, ComponentType> = {
   tracker,
   powerups,
   canvas,
+  transitions,
 }
