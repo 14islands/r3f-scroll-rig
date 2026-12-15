@@ -22,7 +22,10 @@ export type AssetReport = {
   loads: RecordedLoad[]
   /** loaded, but not in any manifest */
   unlisted: RecordedLoad[]
-  /** in a manifest and loaded, but not used by anything rendered since recording started (textures, ktx2, gltf) */
+  /**
+   * in a manifest and loaded, but referenced by none of the scenes rendered since recording started, as they are
+   * at the time of the report (textures, ktx2, gltf). An asset whose mesh has since gone (a finished intro) shows up too.
+   */
   unused: string[]
   /** manifest suggestion: listed and unlisted loads, in load order, with group and size */
   manifest: { url: string; group: AssetGroup; size?: number }[]
@@ -129,15 +132,18 @@ export function attachRecorder(gl: WebGLRenderer) {
 function usedByRenderedScenes() {
   const textures = new Set<Texture>()
   const geometries = new Set<any>()
+  // a texture, or an array of them (e.g. a `uniform sampler2D uTextures[4]`)
+  const add = (value: any) => {
+    if (value?.isTexture) textures.add(value)
+    else if (Array.isArray(value)) for (const item of value) if (item?.isTexture) textures.add(item)
+  }
   for (const scene of renderedScenes) {
     scene.traverse((obj: any) => {
       if (obj.geometry) geometries.add(obj.geometry)
       const materials = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : []
       for (const material of materials) {
-        for (const value of Object.values(material)) if ((value as any)?.isTexture) textures.add(value as Texture)
-        for (const uniform of Object.values(material.uniforms || {})) {
-          if ((uniform as any)?.value?.isTexture) textures.add((uniform as any).value)
-        }
+        for (const value of Object.values(material)) add(value)
+        for (const uniform of Object.values(material.uniforms || {})) add((uniform as any)?.value)
       }
     })
   }
