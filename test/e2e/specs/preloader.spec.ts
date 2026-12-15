@@ -96,6 +96,18 @@ test.describe('ready', () => {
     expect(state.assets[good].status).toBe('loaded')
   })
 
+  test('progress moves while a scene without its own Suspense boundary holds back the canvas', async ({ rig }) => {
+    const fast = png(YELLOW, 20, 17, 'delay=100')
+    const slow = png(CYAN, 22, 17, 'delay=1500')
+    await open(rig, { assets: [fast, slow], bare: slow })
+    await waitEvent(rig, 'ready')
+    const s = await timing(rig, slow)
+    const early = (await states(rig)).filter((x) => x.t < s.responseEnd)
+    expect(early.some((x) => x.loaded === 1 && x.total === 2 && x.progress > 0)).toBe(true)
+    // the slow asset was requested once, by the preloader, not again by the suspended hook
+    expect(await timings(rig, slow)).toHaveLength(1)
+  })
+
   test('a throwing configure or warm-up step does not block ready', async ({ rig }) => {
     const asset = png(YELLOW, 20, 15)
     await open(rig, { assets: [asset], throwIn: asset })

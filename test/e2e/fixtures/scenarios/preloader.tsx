@@ -16,6 +16,7 @@
 //                       assetArray  useAsset([urls]), draws the first
 //   hooks=now|ready   when the Suspense-based meshes mount: with the preloader (default) or after `ready`
 //   warmup=0          <PreloadAssets warmup={false}>
+//   bare=<url>        useTexture(url) in the canvas without its own Suspense boundary
 //   throwIn=<url>     that asset's `configure` throws
 // rig.log events:
 //   state    { ready, progress, loaded, total, errors } on every store change
@@ -257,15 +258,23 @@ function Preload({ assets }: { assets: any[] }) {
   )
 }
 
+// useTexture with no Suspense boundary of its own: R3F's Canvas boundary catches it and holds back the whole canvas
+function BareSuspend({ url }: { url: string }) {
+  useTexture(url)
+  return null
+}
+
 export default function PreloaderScenario() {
   const meshes: MeshSpec[] = json('meshes', [])
   return (
     <>
+      {/* outside the canvas: keeps logging while the canvas content is suspended */}
+      <StoreLog />
       <TestCanvas>
         <UploadProbe />
-        <StoreLog />
         <Preload assets={json('assets', [])} />
         {param('late') && <Late />}
+        {param('bare') && <BareSuspend url={param('bare')} />}
       </TestCanvas>
       <TestScrollbar />
       <div style={{ position: 'relative', height: 3000 }}>

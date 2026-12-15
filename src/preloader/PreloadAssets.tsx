@@ -191,6 +191,25 @@ function afterSettle() {
   for (const job of jobs.values()) start(job)
 }
 
+// Add the jobs to the store and start the ones that may start. Idempotent.
+function register(list: Job[]) {
+  updateAssets((assets) => {
+    for (const { entry, key } of list) {
+      assets[key] ??= {
+        url: entry.url,
+        type: entry.type,
+        group: entry.group,
+        status: 'queued',
+        bytesLoaded: 0,
+        bytesTotal: entry.size,
+      }
+    }
+  })
+  const ready = usePreloader.getState().ready
+  for (const job of list) if (job.entry.group === 'critical' || ready) start(job)
+  if (!criticalPending()) afterSettle()
+}
+
 function normalize(asset: string | AssetEntry, props: PreloadAssetsProps, gl: WebGLRenderer): Job {
   const entry = typeof asset === 'string' ? { url: asset } : asset
   const type = entry.type || inferType(Array.isArray(entry.url) ? entry.url[0] : entry.url)
@@ -240,35 +259,25 @@ export function PreloadAssets(props: PreloadAssetsProps) {
   const keys = props.assets.map((a) => (typeof a === 'string' ? a : assetKey(a.url)))
   const manifest = useMemo(() => {
     const ready = usePreloader.getState().ready
-    return props.assets.map((asset) => {
+    const list = props.assets.map((asset) => {
       const fresh = normalize(asset, props, gl)
       const job = jobs.get(fresh.key) || fresh
       jobs.set(job.key, job)
       if (job.entry.group === 'critical' || ready) request(job)
       return job
     })
+    // Register right after this render, without waiting for the commit. R3F's <Canvas> wraps its children in a
+    // Suspense boundary: a scene that suspends without its own boundary holds back the commit of everything in the
+    // canvas, and progress would stay at 0 until it resolved. A microtask runs outside React's render, so updating
+    // the store there is safe. The requests are already out, so registering them is right even if React throws
+    // this render away.
+    queueMicrotask(() => register(list))
+    return list
     // the manifest is read when the URLs change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, keys.join('\n\n')])
 
-  useLayoutEffect(() => {
-    // the store is updated after commit: updating it during render would re-render other components mid-render
-    updateAssets((assets) => {
-      for (const { entry, key } of manifest) {
-        assets[key] ??= {
-          url: entry.url,
-          type: entry.type,
-          group: entry.group,
-          status: 'queued',
-          bytesLoaded: 0,
-          bytesTotal: entry.size,
-        }
-      }
-    })
-    const ready = usePreloader.getState().ready
-    for (const job of manifest) if (job.entry.group === 'critical' || ready) start(job)
-    if (!criticalPending()) afterSettle()
-  }, [manifest])
+  useLayoutEffect(() => register(manifest), [manifest])
 
   const onReady = useRef(props.onReady)
   onReady.current = props.onReady

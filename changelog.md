@@ -9,6 +9,8 @@
   - KTX2: configures `detectSupport(gl)` and a self-hosted `transcoderPath` (no CDN default), and fetches the transcoder alongside the first textures.
   - Textures are uploaded with `gl.initTexture` on arrival. glTF shaders are compiled with `compileAsync` on three r158+.
   - `useAsset(url)` returns the asset or `undefined` without suspending, so a mesh waits for its own asset while the rest of the canvas renders.
+  - Assets are registered right after `<PreloadAssets>` renders, not at its commit, so `progress` moves even while a suspending scene holds back the canvas.
+  - Docs: moving from hooks to a manifest, the order of events, and three ways to structure scenes (Suspense per scene, `useAsset`, gate on `ready`).
   - Tested with R3F 8 / three 0.144 and R3F 9.8 / drei 10.7 / three 0.187 / React 19. See `docs/api.md`.
 - `SmoothScrollbar`
   - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
