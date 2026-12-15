@@ -405,6 +405,40 @@ export const headerAssets = (slides: Slide[]) => slides.map((s) => s.textureUrl)
 
 Add `size` from the build or the CMS (a file `stat`, or the image metadata) for exact byte progress.
 
+#### Finding the URLs: `recordAssets`
+
+_Development only._ Records every URL a three.js loader starts and compares it with the manifest. Call it before the app renders, at the top of the entry file:
+
+```ts
+import { recordAssets } from '@14islands/r3f-scroll-rig'
+
+if (process.env.NODE_ENV === 'development') recordAssets()
+```
+
+Browse the pages. About a second after an asset loads that isn't in any `<PreloadAssets>`, a `console.warn` lists it. `assetReport()`, or `window.__scrollRigAssets()` in the console, returns:
+
+```ts
+loads: { url, type, startedAt, afterReady, listed, size }[] // everything three.js loaders started, in order
+unlisted: RecordedLoad[] // loaded, but in no manifest
+unused: string[]         // in a manifest and loaded, but no rendered scene used it (textures, ktx2, glTF)
+manifest: { url, group, size }[] // a manifest to paste: every load, in order
+```
+
+In the suggested `manifest`:
+
+- **`group`:** listed assets keep theirs. Unlisted assets that started before `ready` are `critical`, and the ones after it are `deferred`. Without a `<PreloadAssets>`, `ready` never comes, so everything is `critical`: move what isn't needed for the first screen to `deferred`.
+- **`size`:** the encoded body size from the Resource Timing API. Assets from another origin need a `Timing-Allow-Origin` header, or `size` is left out.
+
+The workflow: prototype with hooks, browse every page with `recordAssets()` on, and paste `assetReport().manifest`. Then build the manifest from page data as above, and keep the recorder on in development to catch what goes missing later.
+
+Limits:
+
+- It sees loaders that use three's `DefaultLoadingManager`. That's every loader `useLoader` and drei create, but not a loader built with its own `LoadingManager`.
+- Files a glTF loads itself (images, buffers) are left out, and so are decoder files (basis transcoder, Draco). The glTF is listed, and that's the entry the manifest needs.
+- URLs are compared as written. `a.png` and `/a.png` are different cache keys, so a warning about an asset you did list usually means the strings differ.
+- An array entry is reported per URL. Put the array back together if a hook reads it as an array.
+- `unused` covers the scenes rendered since the recording started, including `ViewportScrollScene` scenes, on the current page only. Plain files are never reported as unused, because there's no way to tell.
+
 ## Hooks
 
 ### `useScrollbar`

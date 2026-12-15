@@ -340,6 +340,92 @@ test.describe('array entries', () => {
   })
 })
 
+test.describe('recordAssets', () => {
+  function watch(rig: Rig) {
+    const requests: string[] = []
+    const warnings: string[] = []
+    rig.page.on('request', (req) => {
+      const url = new URL(req.url())
+      if (url.hostname === 'localhost') requests.push(url.pathname + url.search)
+    })
+    rig.page.on('console', (m) => {
+      if (m.type() === 'warning') warnings.push(m.text())
+    })
+    return { requests, warnings }
+  }
+  const report = (rig: Rig) => rig.eval(() => window.__rig.values.report())
+
+  const texture = png(YELLOW, 46, 20)
+  const compressed = ktx2(MAGENTA, 48, 20)
+  const image = png(CYAN, 50, 20)
+  const model = '/assets/quad.gltf?image=' + encodeURIComponent(image.replace('/assets/', ''))
+  const meshes = [
+    { id: 'useTexture', kind: 'useTexture', url: texture, color: YELLOW },
+    { id: 'useLoader', kind: 'useLoader', url: texture, color: YELLOW },
+    { id: 'useKTX2', kind: 'useKTX2', url: compressed, color: MAGENTA },
+    { id: 'useGLTF', kind: 'useGLTF', url: model, color: CYAN },
+  ]
+
+  test('lists what declarative hooks load, and its manifest preloads all of it', async ({ rig }) => {
+    const { requests, warnings } = watch(rig)
+    // prototype: hooks only, no manifest
+    await open(rig, { record: true, meshes })
+    await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 4)
+    await rig.waitIdle()
+    const first = await report(rig)
+    // the glTF's own image and the basis transcoder are not app assets
+    expect(first.loads.map((l: any) => l.url).sort()).toEqual([compressed, model, texture].sort())
+    expect(first.unlisted).toHaveLength(3)
+    expect(first.manifest.every((e: any) => e.group === 'critical' && e.size > 0)).toBe(true)
+    await rig.page.waitForTimeout(1200) // the warning is debounced
+    const warning = warnings.find((w) => w.includes('not in <PreloadAssets>'))!
+    expect(warning).toBeTruthy()
+    for (const url of [texture, compressed, model]) expect(warning).toContain(url)
+
+    // final build: the suggested manifest, unchanged
+    const before = requests.length
+    await open(rig, { record: true, meshes, assets: first.manifest })
+    await waitEvent(rig, 'ready')
+    await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 4)
+    await rig.waitIdle()
+    const second = await report(rig)
+    expect(second.unlisted).toEqual([])
+    expect(second.unused).toEqual([])
+    expect(second.loads.every((l: any) => l.listed)).toBe(true)
+    const after = requests.slice(before)
+    for (const url of [texture, compressed, model, image])
+      expect(
+        after.filter((r) => r === url),
+        url
+      ).toHaveLength(1)
+    // declared sizes match what the recorder measured: progress is exact
+    const state = await rig.eval(() => window.__rig.values.preloader())
+    for (const entry of first.manifest) expect(state.assets[entry.url].bytesTotal).toBe(entry.size)
+  })
+
+  test('flags assets loaded after ready as deferred, and listed assets nothing renders as unused', async ({ rig }) => {
+    const listed = png(YELLOW, 52, 20)
+    const unused = png(CYAN, 54, 20)
+    const late = png(MAGENTA, 56, 20)
+    await open(rig, {
+      record: true,
+      hooks: 'ready',
+      assets: [listed, unused],
+      meshes: [
+        { id: 'listed', kind: 'useTexture', url: listed, color: YELLOW },
+        { id: 'late', kind: 'useTexture', url: late, color: MAGENTA },
+      ],
+    })
+    await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 2)
+    await rig.waitIdle()
+    const result = await report(rig)
+    expect(result.unlisted.map((l: any) => [l.url, l.afterReady])).toEqual([[late, true]])
+    expect(result.unused).toEqual([unused])
+    expect(result.manifest.find((e: any) => e.url === late).group).toBe('deferred')
+    expect(result.manifest.find((e: any) => e.url === listed).group).toBe('critical')
+  })
+})
+
 test.describe('GPU warm-up', () => {
   const sizes = { png: [34, 20], ktx2: [36, 20] }
   const assets = [png(YELLOW, 34, 20, 'delay=300'), ktx2(MAGENTA, 36, 20, 'delay=300')]

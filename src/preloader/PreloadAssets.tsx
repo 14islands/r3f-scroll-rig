@@ -15,6 +15,8 @@ import {
   AssetGroup,
   AssetState,
 } from './store'
+import { inferType } from './inferType'
+import { attachRecorder } from './recorder'
 
 type LoaderClass = new (...args: any[]) => Loader | { load: (...args: any[]) => any }
 type Extensions = (loader: any) => void
@@ -57,13 +59,7 @@ export type PreloadAssetsProps = {
 
 const DEFAULT_LOADERS: Partial<Record<AssetType, LoaderClass>> = { texture: TextureLoader, file: FileLoader }
 
-export function inferType(url: string): AssetType {
-  const ext = url.split(/[?#]/)[0].split('.').pop()!.toLowerCase()
-  if (ext === 'ktx2') return 'ktx2'
-  if (ext === 'glb' || ext === 'gltf') return 'gltf'
-  if (['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'].includes(ext)) return 'texture'
-  return 'file'
-}
+export { inferType }
 
 type Job = {
   entry: AssetEntry & { type: AssetType; group: AssetGroup }
@@ -253,6 +249,8 @@ export function PreloadAssets(props: PreloadAssetsProps) {
   renderer = gl
   camera = cam
   scene = globalScene
+  // development: let recordAssets() see which scenes are rendered (no-op unless recording)
+  attachRecorder(gl)
 
   // Create jobs and send critical requests during render: hooks further down the tree (useKTX2, useGLTF)
   // suspend in the same render pass, and whichever request goes first owns the cache entry and loader setup.

@@ -17,6 +17,7 @@
 //   hooks=now|ready   when the Suspense-based meshes mount: with the preloader (default) or after `ready`
 //   warmup=0          <PreloadAssets warmup={false}>
 //   bare=<url>        useTexture(url) in the canvas without its own Suspense boundary
+//   record            recordAssets() before the first render. rig.values.report() is assetReport()
 //   throwIn=<url>     that asset's `configure` throws
 // rig.log events:
 //   state    { ready, progress, loaded, total, errors } on every store change
@@ -30,7 +31,16 @@ import { useTexture, useKTX2, useGLTF } from '@react-three/drei'
 import { TextureLoader } from 'three'
 import type { Texture, Mesh, Object3D } from 'three'
 import { KTX2Loader, GLTFLoader } from 'three-stdlib'
-import { UseCanvas, ScrollScene, PreloadAssets, usePreloader, useAsset, assetsReady } from '@14islands/r3f-scroll-rig'
+import {
+  UseCanvas,
+  ScrollScene,
+  PreloadAssets,
+  usePreloader,
+  useAsset,
+  assetsReady,
+  recordAssets,
+  assetReport,
+} from '@14islands/r3f-scroll-rig'
 import { TestCanvas, BoxMesh, rig, param, num, bool } from '../harness'
 import { TestScrollbar } from './basic'
 
@@ -265,6 +275,11 @@ function BareSuspend({ url }: { url: string }) {
 }
 
 export default function PreloaderScenario() {
+  // before anything renders, like an app would call it at the top of its entry file
+  if (bool('record')) {
+    recordAssets()
+    rig.values.report = assetReport
+  }
   const meshes: MeshSpec[] = json('meshes', [])
   return (
     <>
