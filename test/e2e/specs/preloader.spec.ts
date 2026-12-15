@@ -428,6 +428,19 @@ test.describe('recordAssets', () => {
   })
 })
 
+test('deferred="manual" holds the deferred group until loadDeferred()', async ({ rig }) => {
+  const critical = png(YELLOW, 20, 19, 'delay=200')
+  const deferred = png(CYAN, 22, 19)
+  await open(rig, { deferredManual: true, assets: [critical, { url: deferred, group: 'deferred' }] })
+  await waitEvent(rig, 'ready')
+  await rig.page.waitForTimeout(800)
+  expect(await timings(rig, deferred), 'requested before loadDeferred()').toHaveLength(0)
+  const before = await rig.eval(() => performance.now())
+  await rig.eval(() => window.__rig.values.loadDeferred())
+  await rig.page.waitForFunction(() => window.__rig.values.preloader().deferred.loaded === 1)
+  expect((await timing(rig, deferred)).startTime).toBeGreaterThanOrEqual(before)
+})
+
 test.describe('GPU warm-up', () => {
   const sizes = { png: [34, 20], ktx2: [36, 20] }
   const assets = [png(YELLOW, 34, 20, 'delay=300'), ktx2(MAGENTA, 36, 20, 'delay=300')]
@@ -457,6 +470,58 @@ test.describe('GPU warm-up', () => {
     }
     for (const result of await rig.snapshot()) expect(result.err, result.id).toBeLessThanOrEqual(ALIGN_TOLERANCE)
   })
+
+  test('after ready, uploads are spread over animation frames', async ({ rig }) => {
+    const sizes = [60, 62, 64, 66, 68]
+    // the critical asset arrives late, so the deferred ones start (and arrive together) after ready
+    await open(rig, {
+      assets: [png(YELLOW, 20, 21, 'delay=300'), ...sizes.map((w) => ({ url: png(CYAN, w, 20), group: 'deferred' }))],
+    })
+    await rig.page.waitForFunction(() => window.__rig.values.preloader().deferred.loaded === 5)
+    const ready = (await rig.events('ready'))[0].t
+    const uploads = (await rig.events('upload'))
+      .filter((u) => u.fn === 'texStorage2D' && sizes.includes(u.w) && u.h === 20)
+      .map((u) => u.t)
+      .sort((a, b) => a - b)
+    expect(uploads).toHaveLength(5)
+    expect(uploads[0]).toBeGreaterThanOrEqual(ready)
+    // one per animation frame: never two in the same frame
+    for (let i = 1; i < uploads.length; i++) expect(uploads[i] - uploads[i - 1], `gap ${i}`).toBeGreaterThan(8)
+  })
+
+  test('configure gets the renderer and runs before the only upload', async ({ rig }) => {
+    const url = png(YELLOW, 70, 20, 'delay=200')
+    await open(rig, {
+      assets: [url],
+      configureAniso: url,
+      meshes: [{ id: 'aniso', kind: 'asset', url, color: YELLOW }],
+    })
+    await waitEvent(rig, 'draw')
+    await rig.waitIdle()
+    const [configured] = await rig.events('configure')
+    expect(configured.hasRenderer).toBe(true)
+    expect(configured.anisotropy).toBeGreaterThanOrEqual(1)
+    const uploads = (await rig.events('upload')).filter((u) => u.fn === 'texStorage2D' && u.w === 70 && u.h === 20)
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0].t).toBeGreaterThan(configured.t)
+  })
+
+  for (const compiled of [true, false]) {
+    test(`compileScene() compiles hidden meshes ahead of the frame that shows them (${compiled ? 'compiled' : 'control'})`, async ({
+      rig,
+    }) => {
+      await open(rig, { assets: [png(YELLOW, 20, 23)], meshes: [{ id: 'hidden', kind: 'hidden', color: MAGENTA }] })
+      await waitEvent(rig, 'ready')
+      await rig.waitIdle()
+      if (compiled) await rig.eval(() => window.__rig.values.compileScene())
+      const before = (await rig.events('link')).length
+      await rig.set({ showHidden: true })
+      await rig.waitIdle()
+      expect((await rig.measure('#hidden')).missing, 'shown').toBeFalsy()
+      const linkedInFrame = (await rig.events('link')).slice(before).filter((l) => l.inFrame)
+      expect(linkedInFrame.length).toBe(compiled ? 0 : 1)
+    })
+  }
 
   test('without warmup the upload happens in the first frame that draws (control)', async ({ rig }) => {
     await open(rig, { assets, meshes, warmup: 0 })

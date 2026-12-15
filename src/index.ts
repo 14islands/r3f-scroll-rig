@@ -17,7 +17,7 @@ export { useWindowSize } from './hooks/useWindowSize'
 export { useImageAsTexture } from './hooks/useImageAsTexture'
 
 // Asset preloader
-export { PreloadAssets, type PreloadAssetsProps, type AssetEntry } from './preloader/PreloadAssets'
+export { PreloadAssets, loadDeferred, compileScene, type PreloadAssetsProps, type AssetEntry } from './preloader/PreloadAssets'
 export { useAsset } from './preloader/useAsset'
 export { recordAssets, assetReport, type AssetReport, type RecordedLoad } from './preloader/recorder'
 export {

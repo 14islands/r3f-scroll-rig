@@ -10,6 +10,7 @@
   - Textures are uploaded with `gl.initTexture` on arrival. glTF shaders are compiled with `compileAsync` on three r158+.
   - `useAsset(url)` returns the asset or `undefined` without suspending, so a mesh waits for its own asset while the rest of the canvas renders.
   - Assets are registered right after `<PreloadAssets>` renders, not at its commit, so `progress` moves even while a suspending scene holds back the canvas.
+  - New (9.0.0-next.2): `deferred="manual"` and `loadDeferred()` to start the deferred group after an intro. `compileScene()` compiles the shaders of the whole scene, hidden objects included. `configure(asset, gl)` gets the renderer. After `ready`, uploads are spread over animation frames.
   - Fix (9.0.0-next.2): `assetReport().unused` listed textures that reach a shader through an array uniform (`uniform sampler2D uTextures[4]`) as unused.
   - New: `recordAssets()` / `assetReport()` (development): record every URL three.js loaders start, warn about assets missing from the manifest, list listed assets nothing rendered, and suggest a manifest with groups and sizes.
   - Docs: moving from hooks to a manifest, the order of events, and three ways to structure scenes (Suspense per scene, `useAsset`, gate on `ready`).
