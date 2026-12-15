@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, MutableRefObject, ReactNode } from 'react'
+import React, { useState, useRef, MutableRefObject, ReactNode } from 'react'
 import { Scene, Group } from 'three'
 import { useFrame, createPortal, useThree } from '@react-three/fiber'
 
@@ -33,6 +33,8 @@ interface IScrollScene {
   as?: string
   priority?: number
   scene?: Scene
+  // anything else is passed through to the children
+  [key: string]: any
 }
 
 /**
@@ -57,12 +59,13 @@ function ScrollScene({
   ...props
 }: IScrollScene) {
   const globalScene = useThree((s) => s.scene)
+  const invalidate = useThree((s) => s.invalidate)
   const contentRef = useRef<Group>()
   const [portalScene] = useState<Scene | null>(scene || (scissor ? new Scene() : null))
   const { requestRender, renderScissor } = useScrollRig()
   const globalRender = useCanvasStore((state) => state.globalRender)
 
-  const { bounds, scale, position, scrollState, inViewport } = useTracker(track, {
+  const { bounds, scale, position, scrollState, inViewport, rect } = useTracker(track, {
     rootMargin: inViewportMargin,
     threshold: inViewportThreshold,
   })
@@ -70,15 +73,21 @@ function ScrollScene({
   // Hide content when outside of viewport if `hideOffscreen` or set to `visible` prop
   useLayoutEffect(() => {
     if (!contentRef.current) return
-    contentRef.current.visible = hideOffscreen ? inViewport && visible : visible
+    const isVisible = hideOffscreen ? inViewport && visible : visible
+    if (contentRef.current.visible === isVisible) return
+    contentRef.current.visible = isVisible
+    // visibility can change without a scroll (layout shift, resize, jump): ask for a frame
+    invalidate()
   }, [inViewport, hideOffscreen, visible])
 
-  // move content into place visibility or scale changes
-  useEffect(() => {
+  // Move content into place when the tracker re-measured (resize, reflow) or visibility changed.
+  // These updates happen outside of scrolling, so also ask for a frame.
+  useLayoutEffect(() => {
     if (!contentRef.current) return
     contentRef.current.position.y = position.y
     contentRef.current.position.x = position.x
-  }, [scale, inViewport]) // scale updates on resize
+    invalidate()
+  }, [rect, scale, inViewport])
 
   // RENDER FRAME
   useFrame(
@@ -93,7 +102,7 @@ function ScrollScene({
         if (scissor) {
           renderScissor({
             gl,
-            portalScene,
+            scene: portalScene,
             camera,
             left: bounds.left - margin,
             top: bounds.positiveYUpBottom - margin,

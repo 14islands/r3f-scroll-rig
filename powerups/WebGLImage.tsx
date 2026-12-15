@@ -18,7 +18,7 @@ interface WebGLImageProps {
   scrollState?: any
   vertexShader?: string
   fragmentShader?: string
-  invalidateFrameLoop: boolean
+  invalidateFrameLoop?: boolean
   widthSegments?: number
   heightSegments?: number
 }
@@ -72,8 +72,10 @@ export const WebGLImage = forwardRef(
       if (!texture) return
       if (!material.current) return
       material.current.uniforms.u_texture.value = texture
-      material.current.uniforms.u_size.value.set(texture.image.width, texture.image.height)
+      const image = texture.image as { width: number; height: number }
+      material.current.uniforms.u_size.value.set(image.width, image.height)
       material.current.uniforms.u_loaded.value = true
+      invalidate()
     }, [texture, gl])
 
     useEffect(() => {
@@ -118,7 +120,7 @@ export const WebGLImage = forwardRef(
 
     return (
       <>
-        <mesh ref={mesh} {...props}>
+        <mesh ref={mesh} scale={scale} {...props}>
           <planeGeometry attach="geometry" args={[1, 1, widthSegments, heightSegments]} />
           <shaderMaterial
             ref={material}

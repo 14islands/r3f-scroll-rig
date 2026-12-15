@@ -155,6 +155,14 @@ The children will stay mounted on the canvas until this component unmounts.
 
 `id` can be used to indicate that the same canvas componets is to be shared between DOM components. For instance it can prevent a mesh from unmounting when navigating to a new page, if that same mesh with the same ID is also present on the new page. This is similar to how Framer Motions layoutId works, but without the automatic layout animation.
 
+When several `UseCanvas` share an `id`, the child gets all their props merged:
+
+- A `UseCanvas` rendered inside the `GlobalCanvas` (for instance pre-rendered in its children to load a mesh before any page uses it) is a default. Any `UseCanvas` with the same `id` on the page overrides the props it passes.
+- Among the rest, the most recently mounted one wins. During a page transition that is the new page.
+- Props passed only by a `UseCanvas` that has unmounted keep their last value.
+
+Which one re-rendered last doesn't matter. A pre-rendered `<UseCanvas id="hero" track={{}}>` that re-renders while a page is using `id="hero"` won't take the mesh away from that page.
+
 The props added to `UseCanvas` will be tunneled and applied to the child component running inside the GlobalCanvas. It automatically updates the canvas component's props when any of the them change.
 
 ```jsx

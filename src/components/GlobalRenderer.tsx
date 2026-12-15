@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useThree, useFrame, invalidate } from '@react-three/fiber'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
@@ -34,29 +35,34 @@ export const GlobalRenderer = () => {
     invalidate()
   }, config.PRIORITY_PRELOAD)
 
+  // true if the last frame rendered the global scene
+  const renderedGlobal = useRef(false)
+
   // GLOBAL RENDER LOOP
   useFrame(({ camera, scene }) => {
-    const globalRenderQueue = useCanvasStore.getState().globalRenderQueue
+    const renderMask = config.globalRenderMask
 
     // Render if requested or if always on
-    if (frameloop === 'always' || globalRenderQueue) {
-      // render default layer, scene, camera
-      camera.layers.disableAll()
-      if (globalRenderQueue) {
-        // @ts-ignore
-        globalRenderQueue.forEach((layer) => {
-          camera.layers.enable(layer)
-        })
-      } else {
-        camera.layers.enable(0)
-      }
+    if (frameloop === 'always' || renderMask) {
+      // render requested layers, or the default layer
+      camera.layers.mask = renderMask || 1
 
       // render as HUD over any other renders by default
       globalClearDepth && gl.clearDepth()
       gl.render(scene, camera)
+      renderedGlobal.current = true
+    } else if (renderedGlobal.current) {
+      // Nothing asked for a render, but the last frame drew the global scene: something that was
+      // visible has been hidden. A frame that draws nothing keeps showing the previous image,
+      // so render once more without it.
+      renderedGlobal.current = false
+      camera.layers.mask = 1
+      if (!gl.autoClear && !config.scenePassRendered) gl.clear()
+      gl.render(scene, camera)
     }
     // cleanup for next frame
-    useCanvasStore.getState().clearGlobalRenderQueue()
+    config.globalRenderMask = 0
+    config.scenePassRendered = false
   }, globalPriority) // Take over rendering
 
   return null

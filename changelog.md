@@ -1,5 +1,47 @@
 # Changelog
 
+## Unreleased
+
+- `SmoothScrollbar`
+  - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
+  - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
+  - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
+  - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
+  - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
+  - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
+- `GlobalCanvas`
+  - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+- `UseCanvas` / `useCanvas`
+  - Fix: with several users of one `id` (a mesh pre-rendered in the `GlobalCanvas` children plus one on each page), the props of whichever user updated last won. A re-render of the pre-rendered user (a new `track={{}}`) took the mesh away from the page, and on a direct page load the canvas mounted last and its user won from the start. Each user now keeps its own props: users on the page override users inside the canvas, then the most recently mounted user wins. See "Render Props" under `UseCanvas` in `docs/api.md`.
+  - Fix: a new user of an already mounted `id` passes its props to the child in the same commit. Before, it waited for the next effect.
+  - The store's `renderToCanvas`, `updateCanvas` and `removeFromCanvas` take an optional user instance. Calls without one act on the newest user, as before.
+- `ScrollScene`
+  - Fix: `scissor` mode rendered nothing. `renderScissor` was called with `portalScene` instead of `scene`.
+  - Fix: with `frameloop="demand"`, a mesh could stay hidden or in its old place when the element moved without scrolling (layout change, reflow, resize, jump). Visibility and position changes now request a frame.
+  - Fix: TypeScript: unknown props are allowed (they were always passed to the children).
+- `ViewportScrollScene`
+  - Fix: same missing frame requests as `ScrollScene` on visibility and tracker changes.
+  - Fix: TypeScript: unknown props are allowed.
+- `GlobalRenderer`
+  - Fix: when the last visible mesh hid (offscreen, or an inactive persistent mesh), its last image stayed on the canvas. One more frame is now rendered to clear it.
+- `useScrollRig`
+  - Fix: TypeScript: `reflowCompleted` was returned but missing from the type.
+- `StickyScrollScene`
+  - Fix: the mesh was centered on the parent horizontally. It now follows the sticky element's horizontal offset.
+- `WebGLImage`
+  - Fix: the mesh ignored the `scale` prop and rendered 1x1px.
+  - Fix: with `frameloop="demand"`, the image only appeared on the next scroll after loading.
+  - Fix: TypeScript: `invalidateFrameLoop` is optional, and builds with newer `@types/three`.
+- Tests
+  - Browser test suite in `test/e2e` (Playwright + Chromium): scroll lockstep, alignment, demand rendering, draw calls, prop tunneling, persistent meshes, page transitions (`@14islands/react-page-transitions`), post-processing, powerups, scrollbar API and lifecycle. Run with `yarn test:e2e`, see `test/e2e/README.md`.
+- `GlobalRenderer` / `requestRender`
+  - Perf: render requests are tracked as a layer bitmask outside the zustand store. Before, the store was updated every frame, which re-ran every `useCanvasStore` selector in the app.
+  - Breaking (internal): `globalRenderQueue` and `clearGlobalRenderQueue` were removed from the store.
+- `useWindowSize`
+  - Perf: all hook instances share one ResizeObserver instead of one per tracker, and it's no longer recreated on every resize.
+- `useImageAsTexture`
+  - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
+
 ## v8.15.0
 
 - `useWindowSize`

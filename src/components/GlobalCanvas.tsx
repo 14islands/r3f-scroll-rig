@@ -11,6 +11,7 @@ import { OrthographicCamera } from './OrthographicCamera'
 
 import { GlobalChildren } from './GlobalChildren'
 import { GlobalRenderer } from './GlobalRenderer'
+import { ScrollbarFrameloop } from './ScrollbarFrameloop'
 import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 
 import { config } from '../config'
@@ -120,6 +121,7 @@ const GlobalCanvasImpl = ({
       {typeof children === 'function' ? children(<GlobalChildren />) : <GlobalChildren>{children}</GlobalChildren>}
 
       <ResizeManager />
+      <ScrollbarFrameloop />
     </As>
   )
 }
@@ -128,6 +130,11 @@ export const GlobalCanvas = ({ children, onError, ...props }: IGlobalCanvas) => 
   useLayoutEffect(() => {
     document.documentElement.classList.add('js-has-global-canvas')
     useCanvasStore.setState({ isCanvasAvailable: true })
+    return () => {
+      // without a canvas nothing runs the R3F frameloop: SmoothScrollbar must go back to its own
+      document.documentElement.classList.remove('js-has-global-canvas')
+      useCanvasStore.setState({ isCanvasAvailable: false })
+    }
   }, [])
 
   return (
