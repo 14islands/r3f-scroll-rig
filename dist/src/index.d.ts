@@ -9,7 +9,7 @@ export { useScrollbar } from './scrollbar/useScrollbar';
 export { useTracker } from './hooks/useTracker';
 export { useWindowSize } from './hooks/useWindowSize';
 export { useImageAsTexture } from './hooks/useImageAsTexture';
-export { PreloadAssets, type PreloadAssetsProps, type AssetEntry } from './preloader/PreloadAssets';
+export { PreloadAssets, loadDeferred, compileScene, type PreloadAssetsProps, type AssetEntry } from './preloader/PreloadAssets';
 export { useAsset } from './preloader/useAsset';
 export { recordAssets, assetReport, type AssetReport, type RecordedLoad } from './preloader/recorder';
 export { usePreloader, assetsReady, type PreloaderState, type AssetState, type AssetError, type AssetType, type AssetGroup, } from './preloader/store';
