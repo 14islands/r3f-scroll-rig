@@ -10,6 +10,7 @@
           <li><a href="#usecanvas">UseCanvas</a></li>
           <li><a href="#scrollscene">ScrollScene</a></li>
           <li><a href="#viewportscrollscene">ViewportScrollScene</a></li>
+          <li><a href="#preloadassets">PreloadAssets</a></li>
         </ul>
        <td valign="top">
        <h2> <a href="#hooks">Hooks</a></h2>
@@ -19,6 +20,8 @@
           <li><a href="#usetracker">useTracker</a></li>
           <li><a href="#usecanvas-1">useCanvas</a></li>
           <li><a href="#useimageastexture">useImageAsTexture</a></li>
+          <li><a href="#usepreloader">usePreloader</a></li>
+          <li><a href="#useasset">useAsset</a></li>
         </ul>
     </td>
 
@@ -275,6 +278,56 @@ props: any[] // tunneled from the parent
 
 _Note: this is an abstraction on top of the <a href="#usetracker">useTracker</a> hook._
 
+### `<PreloadAssets>`
+
+_Experimental._ Loads a manifest of assets inside the `GlobalCanvas` and gives an explicit ready signal. Use it instead of drei's `useProgress`, which follows three's `DefaultLoadingManager`: that manager goes idle between waves of requests, counts files instead of bytes, and only knows about requests that have already started.
+
+```tsx
+import { KTX2Loader, GLTFLoader } from 'three-stdlib'
+
+;<GlobalCanvas>
+  {/* before the content that reads the assets, so its requests go out first */}
+  <PreloadAssets
+    assets={[
+      '/textures/hero.ktx2', // critical by default, type from the extension
+      { url: '/models/ring.glb', size: 2_400_000 }, // size in bytes: exact progress from the start
+      { url: '/textures/footer.ktx2', group: 'deferred' }, // starts after the critical group
+    ]}
+    loaders={{ ktx2: KTX2Loader, gltf: GLTFLoader }} // the classes your hooks use
+    transcoderPath="/basis/" // self-hosted basis transcoder, required for ktx2
+    onReady={() => {}}
+  />
+</GlobalCanvas>
+```
+
+```ts
+assets: (string | {
+  url: string
+  type?: 'texture' | 'ktx2' | 'gltf' | 'file' // default: from the extension (.ktx2, .glb/.gltf, images, anything else)
+  group?: 'critical' | 'deferred' = 'critical'
+  size?: number                    // bytes
+  loader?: LoaderClass             // per-asset loader class
+  extensions?: (loader) => void    // like useLoader's third argument
+  configure?: (asset) => void      // runs before the GPU upload, e.g. to set colorSpace or flipY
+})[]
+loaders?: { texture?, ktx2?, gltf?, file? } // defaults: TextureLoader, FileLoader. ktx2 and gltf have none
+extensions?: { texture?, ktx2?, gltf?, file? } // loader extensions per type
+transcoderPath?: string
+warmup?: boolean = true
+onReady?: () => void
+```
+
+How it behaves:
+
+- **Groups.** Every critical asset starts at once. Deferred assets start when every critical asset has loaded or failed. A `<PreloadAssets>` mounted before `ready` adds its critical assets to the wait. One mounted after `ready` loads everything right away.
+- **Same cache as R3F.** Assets are loaded through R3F's `useLoader` cache, keyed `[LoaderClass, url]`. `useLoader(TextureLoader, url)`, drei's `useTexture(url)`, `useKTX2(url)` and `useGLTF(url)` return the preloaded object without a second request. Two things break the match:
+  - a different loader class. drei uses `KTX2Loader` and `GLTFLoader` from `three-stdlib`, which are not the classes in `three/examples/jsm`. Pass the ones your hooks use in `loaders`.
+  - the array form. `useTexture([a, b])` is cached under `[TextureLoader, a, b]`, so it loads again. Read each URL on its own, or use `useAsset`.
+- **KTX2.** The loader gets `detectSupport(gl)` and your `transcoderPath`, and the transcoder is fetched together with the first textures instead of after them. There is no CDN default. Copy `node_modules/three/examples/jsm/libs/basis/` (`examples/js/libs/basis/` before three r148) to your public folder. If a component calls `useKTX2` for a URL that is not preloaded, pass it the same path: `useKTX2(url, '/basis/')`.
+- **GPU warm-up.** Each texture is uploaded with `gl.initTexture` when it arrives, so the first frame that shows it does not stall on the upload. glTF scenes are also compiled with `gl.compileAsync` where three has it (r158+, non-blocking with `KHR_parallel_shader_compile`). Older three skips that step. `preloadScene` from `useScrollRig` is the blunt alternative: one blocking render of the whole scene with culling off.
+- **Failures.** A failed asset is reported in `errors` and counts as settled. It never holds up `ready`.
+- **`frameloop="demand"`.** A frame is requested when an asset arrives.
+
 ## Hooks
 
 ### `useScrollbar`
@@ -440,3 +493,50 @@ function MyMesh({ imgTagRef, scale }) {
   )
 }
 ```
+
+### `usePreloader`
+
+_Experimental._ State of `<PreloadAssets>`, from anywhere in the app (DOM or canvas). A zustand store: pass a selector to re-render only on what you read.
+
+```ts
+const { ready, progress, loaded, total, errors } = usePreloader()
+const ready = usePreloader((s) => s.ready)
+
+ready: boolean // every critical asset loaded or failed, and uploaded. Never goes back to false
+progress: number // 0..1 over the critical group, weighted by bytes. Never decreases, 1 exactly when ready
+loaded: number // settled critical assets
+total: number // registered critical assets
+errors: {
+  url: string
+  message: string
+}
+;[]
+deferred: {
+  loaded: number
+  total: number
+}
+assets: Record<string, AssetState> // per URL: status, bytesLoaded, bytesTotal, data, error
+```
+
+`assetsReady()` returns a promise for the same moment, for code outside React (`suspend(assetsReady, [])` in a page transition, for instance).
+
+Progress uses the declared `size`, or the `Content-Length` of the response once its first progress event arrives. Images (`TextureLoader`) send no progress events: without a `size` they count as an average-sized file. Declare sizes, generated at build time, for exact progress.
+
+### `useAsset`
+
+_Experimental._ The asset `<PreloadAssets>` loaded for a URL, or `undefined` while it loads or if it failed. It never suspends, so one slow asset doesn't blank everything under a shared `<Suspense>`. Render the mesh once the asset is there:
+
+```tsx
+function Hero({ scale }) {
+  const texture = useAsset<Texture>('/textures/hero.ktx2')
+  if (!texture) return null
+  return (
+    <mesh scale={scale}>
+      <planeGeometry />
+      <meshBasicMaterial map={texture} />
+    </mesh>
+  )
+}
+```
+
+Mount the mesh when the texture exists rather than adding `map` to an existing material: three needs `material.needsUpdate` when a map is added later.
