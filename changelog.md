@@ -16,6 +16,7 @@
 - `SmoothScrollbar`
   - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
   - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
+  - Fix (9.0.0-next.1): that idle check treated every frame slower than 100ms as idle, so on a slow device (under 10fps while scrolling) Lenis advanced 1/60s per frame and scrolling crawled. A gap only counts as idle if Lenis was at rest after the previous frame. Found on the Cartier site under software WebGL: a wheel scroll took over 20s to settle instead of 0.9s.
   - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
   - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
   - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.

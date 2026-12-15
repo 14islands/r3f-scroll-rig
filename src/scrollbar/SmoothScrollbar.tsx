@@ -99,17 +99,21 @@ const SmoothScrollbarImpl = (
       // ScrollbarFrameloop requests the next frame while this instance smooth scrolls
       globalConfig.smoothScrollbars.add(instance)
       let lastTime = 0
+      let animating = false // Lenis was still animating after the previous frame
       const removeLenisEffect = addEffect((time: number) => {
         // Lenis derives its frame delta from the previous raf() call. After the loop was idle
         // that delta is the whole idle time, and the first frame would jump straight to the target.
         // Advance one 60Hz frame instead (same as Lenis does for its own autoRaf loop).
-        if (time - lastTime > IDLE_GAP_MS) instance.time = time - FRAME_MS
+        // A long gap while Lenis was animating is a slow frame, not idle time: keep the real delta,
+        // or a device that renders slower than 10fps would scroll at a fraction of the speed.
+        if (time - lastTime > IDLE_GAP_MS && !animating) instance.time = time - FRAME_MS
         lastTime = time
         rafInProgress.current = true
         try {
           instance.raf(time)
         } finally {
           rafInProgress.current = false
+          animating = instance.isScrolling === 'smooth'
         }
       })
       removeEffect = () => {
