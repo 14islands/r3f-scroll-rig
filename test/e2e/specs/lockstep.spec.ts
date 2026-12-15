@@ -35,6 +35,19 @@ test('first frame after idle eases in instead of jumping to the target', async (
   expectAligned(frames)
 })
 
+test('scrolls at full speed when frames are slower than 10fps', async ({ rig }) => {
+  // a frame gap over 100ms while Lenis animates is a slow device, not idle time
+  await rig.open('basic', { frameMs: 180 })
+  await rig.waitIdle(600)
+  await rig.wheel(120, { times: 5, interval: 20 }) // returns once the page handled the events
+  const start = await rig.eval(() => performance.now())
+  await rig.page.waitForFunction(() => window.scrollY >= 600 * 0.95, null, { polling: 20, timeout: 20_000 })
+  const elapsed = (await rig.eval(() => performance.now())) - start
+  // Lenis (lerp 0.1) is within 5% about half a second after the last event, at any frame rate.
+  // Stepping 1/60s per 180ms frame took over 4s.
+  expect(elapsed).toBeLessThan(1500)
+})
+
 test('wheel scroll reaches the Lenis target and then the frameloop stops', async ({ rig }) => {
   await rig.open('basic')
   await rig.waitIdle()

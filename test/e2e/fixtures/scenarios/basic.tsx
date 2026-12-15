@@ -21,9 +21,11 @@
 //   spacer=N          initial px above the boxes
 //   noCanvas          start without the GlobalCanvas
 //   scrollbarChildren render function child on SmoothScrollbar
+//   frameMs=N         every R3F frame takes at least N ms (busy loop), like a slow device
 // Controls:
 //   canvas, scrollbar (mounted), enabled, locked, spacer (px above the boxes)
 import React, { useMemo, useRef, useEffect } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { SmoothScrollbar, UseCanvas, ScrollScene } from '@14islands/r3f-scroll-rig'
 import { TestCanvas, BoxMesh, COLORS, invert, rig, param, num, bool, params, useControl } from '../harness'
 
@@ -141,6 +143,15 @@ export function testCamera() {
   return undefined
 }
 
+// Blocks the main thread in every frame, so frames take at least `ms`
+function SlowFrames({ ms }: { ms: number }) {
+  useFrame(() => {
+    const end = performance.now() + ms
+    while (performance.now() < end) {}
+  })
+  return null
+}
+
 export default function Basic() {
   useEffect(() => {
     // pages without a canvas are ready once Lenis exists
@@ -164,7 +175,9 @@ export default function Basic() {
           camera={testCamera()}
           debug={bool('debug')}
           globalRender={bool('globalRender', true)}
-        />
+        >
+          {num('frameMs') ? <SlowFrames ms={num('frameMs')} /> : null}
+        </TestCanvas>
       )}
       {showScrollbar && <TestScrollbar />}
       <Boxes horizontal={horizontal} />
