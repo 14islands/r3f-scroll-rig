@@ -16,6 +16,20 @@ export { useWindowSize } from './hooks/useWindowSize'
 // Utils hooks
 export { useImageAsTexture } from './hooks/useImageAsTexture'
 
+// Asset preloader
+export { PreloadAssets, type PreloadAssetsProps, type AssetEntry } from './preloader/PreloadAssets'
+export { useAsset } from './preloader/useAsset'
+export { recordAssets, assetReport, type AssetReport, type RecordedLoad } from './preloader/recorder'
+export {
+  usePreloader,
+  assetsReady,
+  type PreloaderState,
+  type AssetState,
+  type AssetError,
+  type AssetType,
+  type AssetGroup,
+} from './preloader/store'
+
 // Scrollbar
 export { default as SmoothScrollbar } from './components/R3FSmoothScrollbar'
 

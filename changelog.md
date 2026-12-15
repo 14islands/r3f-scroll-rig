@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
+  - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
+  - Assets go through R3F's `useLoader` cache, so `useLoader`, `useTexture`, `useKTX2` and `useGLTF` get the preloaded object without a second request.
+  - An entry can be an array of URLs, preloaded under the key `useTexture([a, b])` reads. With the preloader, single-URL hooks are enough: they find their asset in the cache and don't load one after the other.
+  - KTX2: configures `detectSupport(gl)` and a self-hosted `transcoderPath` (no CDN default), and fetches the transcoder alongside the first textures.
+  - Textures are uploaded with `gl.initTexture` on arrival. glTF shaders are compiled with `compileAsync` on three r158+.
+  - `useAsset(url)` returns the asset or `undefined` without suspending, so a mesh waits for its own asset while the rest of the canvas renders.
+  - Assets are registered right after `<PreloadAssets>` renders, not at its commit, so `progress` moves even while a suspending scene holds back the canvas.
+  - New: `recordAssets()` / `assetReport()` (development): record every URL three.js loaders start, warn about assets missing from the manifest, list listed assets nothing rendered, and suggest a manifest with groups and sizes.
+  - Docs: moving from hooks to a manifest, the order of events, and three ways to structure scenes (Suspense per scene, `useAsset`, gate on `ready`).
+  - Tested with R3F 8 / three 0.144 and R3F 9.8 / drei 10.7 / three 0.187 / React 19. See `docs/api.md`.
 - `SmoothScrollbar`
   - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
   - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.

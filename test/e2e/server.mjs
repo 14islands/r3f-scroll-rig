@@ -190,6 +190,140 @@ const assets = {
   ],
 }
 
+// Uncompressed KTX2 (R8G8B8A8_SRGB, one level). Loads through KTX2Loader without the basis transcoder.
+function ktx2(width, height, [r, g, b, a = 255]) {
+  const samples = [0, 1, 2, 15] // R, G, B, A channel ids
+  const dfdBlock = Buffer.alloc(24 + samples.length * 16)
+  dfdBlock.writeUInt32LE(0, 0) // vendorId 0 (Khronos), descriptorType 0 (basic)
+  dfdBlock.writeUInt16LE(2, 4) // version 1.3
+  dfdBlock.writeUInt16LE(dfdBlock.length, 6)
+  dfdBlock.set([1, 1, 2, 0], 8) // RGBSDA model, BT709 primaries, sRGB transfer, straight alpha
+  dfdBlock.set([0, 0, 0, 0], 12) // texel block 1x1x1x1
+  dfdBlock[16] = 4 // bytes per plane
+  samples.forEach((channel, i) => {
+    const o = 24 + i * 16
+    dfdBlock.writeUInt16LE(i * 8, o) // bit offset
+    dfdBlock[o + 2] = 7 // bit length - 1
+    dfdBlock[o + 3] = channel === 15 ? channel | 0x40 : channel // alpha is linear
+    dfdBlock.writeUInt32LE(0, o + 8)
+    dfdBlock.writeUInt32LE(255, o + 12)
+  })
+  const dfd = Buffer.concat([Buffer.alloc(4), dfdBlock])
+  dfd.writeUInt32LE(dfd.length, 0)
+  const pixels = Buffer.alloc(width * height * 4)
+  for (let i = 0; i < pixels.length; i += 4) pixels.set([r, g, b, a], i)
+
+  const headerSize = 12 + 36 + 32 + 24 // identifier, header, index, one level
+  const dfdOffset = headerSize
+  const dataOffset = Math.ceil((dfdOffset + dfd.length) / 16) * 16
+  const out = Buffer.alloc(dataOffset + pixels.length)
+  Buffer.from([0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a]).copy(out, 0)
+  // vkFormat 43 = R8G8B8A8_SRGB, typeSize, width, height, depth, layers, faces, levels, supercompression
+  ;[43, 1, width, height, 0, 0, 1, 1, 0].forEach((v, i) => out.writeUInt32LE(v, 12 + i * 4))
+  out.writeUInt32LE(dfdOffset, 48)
+  out.writeUInt32LE(dfd.length, 52)
+  // no key/value or supercompression data
+  out.writeBigUInt64LE(BigInt(dataOffset), 80)
+  out.writeBigUInt64LE(BigInt(pixels.length), 88)
+  out.writeBigUInt64LE(BigInt(pixels.length), 96)
+  dfd.copy(out, dfdOffset)
+  pixels.copy(out, dataOffset)
+  return out
+}
+
+// Unit quad (-0.5..0.5) with an unlit material and a base color texture at `image`
+function gltf(image) {
+  const pos = new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0])
+  const uv = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0])
+  const idx = new Uint16Array([0, 1, 2, 0, 2, 3])
+  const bin = Buffer.concat([Buffer.from(pos.buffer), Buffer.from(uv.buffer), Buffer.from(idx.buffer)])
+  return JSON.stringify({
+    asset: { version: '2.0' },
+    extensionsUsed: ['KHR_materials_unlit'],
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, name: 'quad' }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, extensions: { KHR_materials_unlit: {} } }],
+    textures: [{ source: 0 }],
+    images: [{ uri: image }],
+    buffers: [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 48 },
+      { buffer: 0, byteOffset: 48, byteLength: 32 },
+      { buffer: 0, byteOffset: 80, byteLength: 12 },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 4, type: 'VEC3', min: [-0.5, -0.5, 0], max: [0.5, 0.5, 0] },
+      { bufferView: 1, componentType: 5126, count: 4, type: 'VEC2' },
+      { bufferView: 2, componentType: 5123, count: 6, type: 'SCALAR' },
+    ],
+  })
+}
+
+// Generated assets, for the preloader specs:
+//   /assets/solid/ff00ff-64x32.png    solid color png
+//   /assets/solid/ff00ff-64x32.ktx2   solid color uncompressed ktx2
+//   /assets/blob-100000.bin           that many bytes
+//   /assets/quad.gltf?image=<url>     textured quad (image URL relative to /assets/, as GLTFLoader resolves it)
+function generated(url) {
+  let m = url.pathname.match(/^\/assets\/solid\/([0-9a-f]{6})-(\d+)x(\d+)\.(png|ktx2)$/)
+  if (m) {
+    const n = parseInt(m[1], 16)
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    const [w, h] = [Number(m[2]), Number(m[3])]
+    return m[4] === 'png' ? ['image/png', png(w, h, () => rgb)] : ['image/ktx2', ktx2(w, h, rgb)]
+  }
+  m = url.pathname.match(/^\/assets\/blob-(\d+)\.bin$/)
+  if (m) {
+    const body = Buffer.alloc(Number(m[1]))
+    for (let i = 0; i < body.length; i++) body[i] = (i * 2654435761) >>> 24
+    return ['application/octet-stream', body]
+  }
+  if (url.pathname === '/assets/quad.gltf') {
+    return ['model/gltf+json', Buffer.from(gltf(url.searchParams.get('image') || 'solid/00ffff-32x32.png'))]
+  }
+  // basis transcoder, self hosted like an app should (r148+ ships it in examples/jsm/libs/basis)
+  m = url.pathname.match(/^\/basis\/(basis_transcoder\.(js|wasm))$/)
+  if (m) {
+    const dirs = ['examples/jsm/libs/basis', 'examples/js/libs/basis']
+    for (const dir of dirs) {
+      const file = path.join(alias.three || path.join(root, 'node_modules/three'), dir, m[1])
+      if (fs.existsSync(file)) return [m[2] === 'js' ? 'text/javascript' : 'application/wasm', fs.readFileSync(file)]
+    }
+  }
+  return null
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Asset responses take two query params, so specs can control ordering:
+//   delay=ms   wait before sending the headers
+//   kbps=N     stream the body at N kB/s (Content-Length is sent upfront, so loaders see progress)
+async function sendAsset(req, res, url, type, body) {
+  const delay = Number(url.searchParams.get('delay') || 0)
+  const kbps = Number(url.searchParams.get('kbps') || 0)
+  if (delay) await sleep(delay)
+  if (req.destroyed) return
+  res.writeHead(200, {
+    'content-type': type,
+    'content-length': body.length,
+    // cacheable like a real CDN asset: useImageAsTexture relies on the browser cache
+    'cache-control': 'max-age=3600',
+    'access-control-allow-origin': '*',
+    // lets the page read transfer sizes from the Resource Timing API
+    'timing-allow-origin': '*',
+  })
+  if (!kbps) return res.end(body)
+  const step = Math.max(1, Math.round((kbps * 1000) / 20)) // 20 chunks per second
+  for (let i = 0; i < body.length; i += step) {
+    if (req.destroyed) return
+    res.write(body.subarray(i, i + step))
+    await sleep(50)
+  }
+  res.end()
+}
+
 const page = (script) => `<!doctype html>
 <html lang="en">
   <head>
@@ -229,10 +363,10 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/scrollbar-only.html') return send(200, 'text/html', page('scrollbar-only'))
   if (url.pathname === '/__meta') return send(200, 'application/json', JSON.stringify(meta))
   if (url.pathname === '/__versions') return send(200, 'application/json', JSON.stringify(versions))
-  if (assets[url.pathname]) {
-    const [type, body] = assets[url.pathname]
-    // cacheable like a real CDN asset: useImageAsTexture relies on the browser cache
-    return send(200, type, body, { 'cache-control': 'max-age=3600', 'access-control-allow-origin': '*' })
+  const asset = assets[url.pathname] || generated(url)
+  if (asset) return sendAsset(req, res, url, asset[0], asset[1])
+  if (url.pathname.startsWith('/assets/') && url.searchParams.has('delay')) {
+    return sleep(Number(url.searchParams.get('delay'))).then(() => send(404, 'text/plain', 'Not found'))
   }
 
   const file = path.join(outdir, path.normalize(url.pathname))
