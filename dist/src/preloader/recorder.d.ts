@@ -17,7 +17,10 @@ export declare type AssetReport = {
     loads: RecordedLoad[];
     /** loaded, but not in any manifest */
     unlisted: RecordedLoad[];
-    /** in a manifest and loaded, but not used by anything rendered since recording started (textures, ktx2, gltf) */
+    /**
+     * in a manifest and loaded, but referenced by none of the scenes rendered since recording started, as they are
+     * at the time of the report (textures, ktx2, gltf). An asset whose mesh has since gone (a finished intro) shows up too.
+     */
     unused: string[];
     /** manifest suggestion: listed and unlisted loads, in load order, with group and size */
     manifest: {
