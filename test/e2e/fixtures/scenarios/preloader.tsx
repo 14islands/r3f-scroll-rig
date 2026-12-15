@@ -14,6 +14,7 @@
 //                       useGLTF     drei useGLTF(url), own Suspense boundary
 //                       useTextureArray  drei useTexture([urls]), draws the first, own Suspense boundary
 //                       assetArray  useAsset([urls]), draws the first
+//                       uniformArray  useAsset(url), passed to a shader in an array uniform
 //   hooks=now|ready   when the Suspense-based meshes mount: with the preloader (default) or after `ready`
 //   warmup=0          <PreloadAssets warmup={false}>
 //   bare=<url>        useTexture(url) in the canvas without its own Suspense boundary
@@ -169,6 +170,27 @@ function AssetScene({ id, url, scale }: any) {
   return gltf ? <Scene id={id} object={gltf.scene} scale={scale} /> : null
 }
 
+// the texture reaches the shader through an array uniform, like `uniform sampler2D uTextures[2]`
+function UniformArrayPlane({ id, url, scale }: any) {
+  const texture = useAsset<Texture>(url)
+  const ref = useRef<Mesh>(null!)
+  const draw = useDrawLog(id)
+  useLayoutEffect(() => {
+    if (ref.current) draw(ref.current)
+  }, [texture])
+  if (!texture) return null
+  return (
+    <mesh ref={ref} scale={scale}>
+      <planeGeometry />
+      <shaderMaterial
+        uniforms={{ uTextures: { value: [texture, texture] } }}
+        vertexShader="varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="uniform sampler2D uTextures[2]; varying vec2 vUv; void main() { gl_FragColor = texture2D(uTextures[0], vUv); }"
+      />
+    </mesh>
+  )
+}
+
 function AssetArrayPlane({ id, url, scale }: any) {
   const textures = useAsset<Texture[]>(url)
   return textures ? <Plane id={id} map={textures[0]} scale={scale} /> : null
@@ -199,6 +221,7 @@ function MeshFor({ spec, scale }: { spec: MeshSpec; scale: any }) {
   if (kind === 'asset') return <AssetPlane id={id} url={url} scale={scale} />
   if (kind === 'gltf') return <AssetScene id={id} url={url} scale={scale} />
   if (kind === 'assetArray') return <AssetArrayPlane id={id} url={url} scale={scale} />
+  if (kind === 'uniformArray') return <UniformArrayPlane id={id} url={url} scale={scale} />
   const Hook = suspending[kind]
   if (!Hook) throw new Error(`Unknown mesh kind ${kind}`)
   if (param('hooks', 'now') === 'ready' && !ready) return null

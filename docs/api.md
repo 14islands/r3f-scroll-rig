@@ -389,7 +389,32 @@ function Intro() {
 }
 ```
 
+**Other suspending components hold a scene too.** drei's `<Text>` suspends until its font is loaded and processed, so a label inside an image scene makes the image wait for the font. Give such parts their own boundary:
+
+```tsx
+<mesh>...</mesh>
+<Suspense fallback={null}>
+  <Text font="/fonts/label.woff">{label}</Text>
+</Suspense>
+```
+
 **Avoid one `<Suspense>` around every scene,** and suspending hooks with no boundary of their own. R3F's `<Canvas>` wraps its children in a Suspense boundary, so a hook with no boundary of its own suspends the whole canvas. While any scene under a shared boundary waits, everything under it disappears, including content that was already showing. That boundary also catches a scene whose asset is missing from the manifest, or one that loads late. `ready` and `progress` keep working either way. Only the scenes are held back.
+
+#### Holding the page until `ready`
+
+To keep the page behind a loading screen until the critical assets are in, suspend on `assetsReady()`. With server rendering, return early on the server so the static HTML still contains the page:
+
+```tsx
+import { suspend } from 'suspend-react'
+
+function WaitForAssets() {
+  if (typeof window === 'undefined') return null
+  suspend(assetsReady, ['assets-ready'])
+  return null
+}
+```
+
+With `@14islands/react-page-transitions`, render it inside the page (a layout component every page uses), not around `<PageTransitions>`. The page then suspends under the library's own boundary, and the appear transition plays when it resumes.
 
 #### Keeping the manifest complete
 
@@ -420,7 +445,7 @@ Browse the pages. About a second after an asset loads that isn't in any `<Preloa
 ```ts
 loads: { url, type, startedAt, afterReady, listed, size }[] // everything three.js loaders started, in order
 unlisted: RecordedLoad[] // loaded, but in no manifest
-unused: string[]         // in a manifest and loaded, but no rendered scene used it (textures, ktx2, glTF)
+unused: string[]         // in a manifest and loaded, but no rendered scene references it now (textures, ktx2, glTF)
 manifest: { url, group, size }[] // a manifest to paste: every load, in order
 ```
 
@@ -437,7 +462,7 @@ Limits:
 - Files a glTF loads itself (images, buffers) are left out, and so are decoder files (basis transcoder, Draco). The glTF is listed, and that's the entry the manifest needs.
 - URLs are compared as written. `a.png` and `/a.png` are different cache keys, so a warning about an asset you did list usually means the strings differ.
 - An array entry is reported per URL. Put the array back together if a hook reads it as an array.
-- `unused` covers the scenes rendered since the recording started, including `ViewportScrollScene` scenes, on the current page only. Plain files are never reported as unused, because there's no way to tell.
+- `unused` checks the scenes rendered since the recording started, including `ViewportScrollScene` scenes, as they are when you call `assetReport()`. An asset whose mesh is gone by then (an intro that has finished, a page you left) is reported too. Textures count in material properties and uniforms, arrays included. Plain files are never reported as unused, because there's no way to tell.
 
 ## Hooks
 

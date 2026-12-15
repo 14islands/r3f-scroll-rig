@@ -407,16 +407,18 @@ test.describe('recordAssets', () => {
     const listed = png(YELLOW, 52, 20)
     const unused = png(CYAN, 54, 20)
     const late = png(MAGENTA, 56, 20)
+    const inUniform = png(YELLOW, 58, 20) // used, through an array uniform
     await open(rig, {
       record: true,
       hooks: 'ready',
-      assets: [listed, unused],
+      assets: [listed, unused, inUniform],
       meshes: [
         { id: 'listed', kind: 'useTexture', url: listed, color: YELLOW },
         { id: 'late', kind: 'useTexture', url: late, color: MAGENTA },
+        { id: 'inUniform', kind: 'uniformArray', url: inUniform, color: YELLOW },
       ],
     })
-    await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 2)
+    await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 3)
     await rig.waitIdle()
     const result = await report(rig)
     expect(result.unlisted.map((l: any) => [l.url, l.afterReady])).toEqual([[late, true]])
