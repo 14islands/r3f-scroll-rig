@@ -12,6 +12,8 @@
 //                       useLoader   useLoader(TextureLoader, url), own Suspense boundary
 //                       useKTX2     drei useKTX2(url, '/basis/'), own Suspense boundary
 //                       useGLTF     drei useGLTF(url), own Suspense boundary
+//                       useTextureArray  drei useTexture([urls]), draws the first, own Suspense boundary
+//                       assetArray  useAsset([urls]), draws the first
 //   hooks=now|ready   when the Suspense-based meshes mount: with the preloader (default) or after `ready`
 //   warmup=0          <PreloadAssets warmup={false}>
 //   throwIn=<url>     that asset's `configure` throws
@@ -31,7 +33,7 @@ import { UseCanvas, ScrollScene, PreloadAssets, usePreloader, useAsset, assetsRe
 import { TestCanvas, BoxMesh, rig, param, num, bool } from '../harness'
 import { TestScrollbar } from './basic'
 
-type MeshSpec = { id: string; kind: string; url?: string; color: string }
+type MeshSpec = { id: string; kind: string; url?: any; color: string }
 
 const json = (name: string, fallback: any) => (param(name) ? JSON.parse(param(name)) : fallback)
 
@@ -108,6 +110,7 @@ function StoreLog() {
       wasReady = s.ready
     })
     assetsReady().then(() => rig.event('ready-promise'))
+    rig.values.asset = (key: string) => usePreloader.getState().assets[key]?.data
     rig.values.preloader = () => {
       const { assets, ...rest } = usePreloader.getState()
       return {
@@ -155,6 +158,14 @@ function AssetScene({ id, url, scale }: any) {
   return gltf ? <Scene id={id} object={gltf.scene} scale={scale} /> : null
 }
 
+function AssetArrayPlane({ id, url, scale }: any) {
+  const textures = useAsset<Texture[]>(url)
+  return textures ? <Plane id={id} map={textures[0]} scale={scale} /> : null
+}
+const UseTextureArray = ({ id, url, scale }: any) => (
+  <Plane id={id} map={(useTexture(url) as Texture[])[0]} scale={scale} />
+)
+
 const UseTexture = ({ id, url, scale }: any) => <Plane id={id} map={useTexture(url) as Texture} scale={scale} />
 const UseLoader = ({ id, url, scale }: any) => (
   <Plane id={id} map={useLoader(TextureLoader, url) as Texture} scale={scale} />
@@ -167,6 +178,7 @@ const suspending: Record<string, any> = {
   useLoader: UseLoader,
   useKTX2: UseKTX2,
   useGLTF: UseGLTF,
+  useTextureArray: UseTextureArray,
 }
 
 function MeshFor({ spec, scale }: { spec: MeshSpec; scale: any }) {
@@ -175,6 +187,7 @@ function MeshFor({ spec, scale }: { spec: MeshSpec; scale: any }) {
   if (kind === 'plain') return <BoxMesh name={id} color={color} scale={scale} />
   if (kind === 'asset') return <AssetPlane id={id} url={url} scale={scale} />
   if (kind === 'gltf') return <AssetScene id={id} url={url} scale={scale} />
+  if (kind === 'assetArray') return <AssetArrayPlane id={id} url={url} scale={scale} />
   const Hook = suspending[kind]
   if (!Hook) throw new Error(`Unknown mesh kind ${kind}`)
   if (param('hooks', 'now') === 'ready' && !ready) return null

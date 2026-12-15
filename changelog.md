@@ -5,6 +5,7 @@
 - `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
   - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
   - Assets go through R3F's `useLoader` cache, so `useLoader`, `useTexture`, `useKTX2` and `useGLTF` get the preloaded object without a second request.
+  - An entry can be an array of URLs, preloaded under the key `useTexture([a, b])` reads. With the preloader, single-URL hooks are enough: they find their asset in the cache and don't load one after the other.
   - KTX2: configures `detectSupport(gl)` and a self-hosted `transcoderPath` (no CDN default), and fetches the transcoder alongside the first textures.
   - Textures are uploaded with `gl.initTexture` on arrival. glTF shaders are compiled with `compileAsync` on three r158+.
   - `useAsset(url)` returns the asset or `undefined` without suspending, so a mesh waits for its own asset while the rest of the canvas renders.

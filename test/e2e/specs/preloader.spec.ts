@@ -2,7 +2,7 @@
 // Asset URLs take ?delay=ms and ?kbps=N (see server.mjs), so arrival order is set by the spec.
 import { test, expect, Rig, ALIGN_TOLERANCE } from '../helpers'
 
-type Asset = string | { url: string; group?: 'critical' | 'deferred'; size?: number; type?: string }
+type Asset = string | { url: string | string[]; group?: 'critical' | 'deferred'; size?: number; type?: string }
 type MeshSpec = { id: string; kind: string; url?: string; color: string }
 
 const YELLOW = '#ffff00'
@@ -259,6 +259,74 @@ for (const hooks of ['now', 'ready']) {
     }
   })
 }
+
+test.describe('array entries', () => {
+  function countRequests(rig: Rig) {
+    const requests: string[] = []
+    rig.page.on('request', (req) => {
+      const url = new URL(req.url())
+      if (url.hostname === 'localhost') requests.push(url.pathname + url.search)
+    })
+    return (url: string) => requests.filter((r) => r === url).length
+  }
+
+  for (const hooks of ['now', 'ready']) {
+    test(`useTexture([a, b]) reuses an array entry with the same URLs (hooks mount ${hooks})`, async ({ rig }) => {
+      const count = countRequests(rig)
+      const a = png(YELLOW, 38, 20, 'delay=300')
+      const b = png(CYAN, 40, 20, 'delay=500')
+      await open(rig, {
+        hooks,
+        assets: [{ url: [a, b] }],
+        meshes: [
+          { id: 'useTextureArray', kind: 'useTextureArray', url: [a, b], color: YELLOW },
+          { id: 'assetArray', kind: 'assetArray', url: [a, b], color: YELLOW },
+        ],
+      })
+      await waitEvent(rig, 'ready')
+      await rig.page.waitForFunction(() => window.__rig.events('draw').length >= 2)
+      await rig.waitIdle()
+      expect(count(a), a).toBe(1)
+      expect(count(b), b).toBe(1)
+      expect(
+        await rig.eval(() => {
+          const o = window.__rig.objects
+          return o.useTextureArray.material.map === o.assetArray.material.map
+        })
+      ).toBe(true)
+      // an array entry without sizes counts as two files: progress went through 0.5 when the first arrived
+      const state = await rig.eval(() => window.__rig.values.preloader())
+      expect(state).toMatchObject({ ready: true, loaded: 1, total: 1, errors: [] })
+      for (const result of await rig.snapshot()) expect(result.err, result.id).toBeLessThanOrEqual(ALIGN_TOLERANCE)
+    })
+  }
+
+  test('single entries do not cover useTexture([a, b]): it creates and uploads its own textures (documented)', async ({
+    rig,
+  }) => {
+    const count = countRequests(rig)
+    const a = png(YELLOW, 42, 20)
+    const b = png(CYAN, 44, 20)
+    await open(rig, {
+      hooks: 'ready',
+      assets: [a, b],
+      meshes: [{ id: 'useTextureArray', kind: 'useTextureArray', url: [a, b], color: YELLOW }],
+    })
+    await waitEvent(rig, 'draw')
+    await rig.waitIdle()
+    // Chrome serves the second image load from its memory cache, so the network sees one request...
+    expect(count(a)).toBe(1)
+    expect(count(b)).toBe(1)
+    // ...but the array hook has its own cache entry: a second Texture, decoded and uploaded again
+    const separate = await rig.eval(
+      (url) => window.__rig.objects.useTextureArray.material.map !== window.__rig.values.asset(url),
+      a
+    )
+    expect(separate).toBe(true)
+    const uploads = (await rig.events('upload')).filter((u) => u.fn === 'texStorage2D' || u.fn === 'texImage2D')
+    expect(uploads.filter((u) => u.w === 42 && u.h === 20)).toHaveLength(2)
+  })
+})
 
 test.describe('GPU warm-up', () => {
   const sizes = { png: [34, 20], ktx2: [36, 20] }

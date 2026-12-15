@@ -5,7 +5,7 @@ export type AssetGroup = 'critical' | 'deferred'
 export type AssetStatus = 'queued' | 'loading' | 'loaded' | 'error'
 
 export type AssetState = {
-  url: string
+  url: string | string[]
   type: AssetType
   group: AssetGroup
   status: AssetStatus
@@ -17,7 +17,7 @@ export type AssetState = {
   error?: string
 }
 
-export type AssetError = { url: string; message: string }
+export type AssetError = { url: string | string[]; message: string }
 
 export type PreloaderState = {
   /** true once every critical asset has loaded (or failed) and its textures are on the GPU. Never goes back to false. */
@@ -44,10 +44,14 @@ export const usePreloader = create<PreloaderState>(() => ({
   assets: {},
 }))
 
+/** Store key of a manifest entry: the URL, or the URLs of an array entry joined in order */
+export const assetKey = (url: string | string[]) => (Array.isArray(url) ? url.join('\n') : url)
+
 const settled = (a: AssetState) => a.status === 'loaded' || a.status === 'error'
 
 // Fraction of the critical group that has arrived, weighted by bytes.
 // Assets without a known size count as the average known size (or 1 when no size is known: file-count progress).
+// An array entry without a size counts as that many files.
 function computeProgress(assets: AssetState[]) {
   if (!assets.length) return 1
   const known = assets.filter((a) => a.bytesTotal)
@@ -55,7 +59,7 @@ function computeProgress(assets: AssetState[]) {
   let total = 0
   let done = 0
   for (const a of assets) {
-    const weight = a.bytesTotal || fallback
+    const weight = a.bytesTotal || fallback * (Array.isArray(a.url) ? a.url.length : 1)
     total += weight
     if (settled(a)) done += weight
     else if (a.bytesTotal) done += Math.min(a.bytesLoaded, a.bytesTotal)

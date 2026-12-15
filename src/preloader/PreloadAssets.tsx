@@ -5,13 +5,26 @@ import type { Texture, WebGLRenderer, Camera, Scene, Loader } from 'three'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { requestRender } from '../renderer-api'
-import { usePreloader, updateAssets, criticalPending, markReady, AssetType, AssetGroup, AssetState } from './store'
+import {
+  usePreloader,
+  updateAssets,
+  criticalPending,
+  markReady,
+  assetKey,
+  AssetType,
+  AssetGroup,
+  AssetState,
+} from './store'
 
 type LoaderClass = new (...args: any[]) => Loader | { load: (...args: any[]) => any }
 type Extensions = (loader: any) => void
 
 export type AssetEntry = {
-  url: string
+  /**
+   * One URL, or several loaded as one entry for hooks that take an array: `useTexture([a, b])` is cached under
+   * `[TextureLoader, a, b]`, so it only reuses an entry with the same URLs in the same order
+   */
+  url: string | string[]
   /** inferred from the extension: .ktx2, .glb/.gltf, images are textures, anything else is a file */
   type?: AssetType
   /** critical assets gate `ready`. Deferred ones start loading after that. Default: critical */
@@ -54,6 +67,7 @@ export function inferType(url: string): AssetType {
 
 type Job = {
   entry: AssetEntry & { type: AssetType; group: AssetGroup }
+  key: string
   Proto?: LoaderClass
   extensions: Extensions
   warmup: boolean
@@ -61,7 +75,7 @@ type Job = {
   request?: Promise<any>
 }
 
-// Loads outlive the component, like R3F's cache: one job per URL
+// Loads outlive the component, like R3F's cache: one job per URL (or array of URLs)
 const jobs = new Map<string, Job>()
 let renderer: WebGLRenderer | null = null
 let camera: Camera | null = null
@@ -70,11 +84,16 @@ const transcoders = new WeakSet<object>()
 
 /**
  * Load through R3F's own cache. `useLoader` is not a React hook under the hood: it calls suspend-react's
- * `suspend()` with the key `[LoaderClass, url]`, which returns the cached result, throws the pending promise,
+ * `suspend()` with the key `[LoaderClass, ...urls]`, which returns the cached result, throws the pending promise,
  * or throws the load error. Calling it here creates the exact entry `useLoader` / drei's `useTexture`, `useKTX2`
  * and `useGLTF` read later, so they get the same object with no second request. (Same in R3F 8 and 9.)
  */
-function loadCached(Proto: LoaderClass, url: string, extensions: Extensions, onProgress: (e: ProgressEvent) => void) {
+function loadCached(
+  Proto: LoaderClass,
+  url: string | string[],
+  extensions: Extensions,
+  onProgress?: (e: ProgressEvent) => void
+) {
   const attempt = (): Promise<any> => {
     try {
       return Promise.resolve((useLoader as any)(Proto, url, extensions, onProgress))
@@ -99,8 +118,12 @@ function texturesOf(asset: any): Texture[] {
   return Array.from(textures)
 }
 
-async function warmup(asset: any) {
+async function warmup(asset: any): Promise<void> {
   if (!renderer) return
+  if (Array.isArray(asset)) {
+    for (const item of asset) await warmup(item)
+    return
+  }
   // https://github.com/mrdoob/three.js/issues/22696: upload now instead of during the first frame that uses it
   for (const texture of texturesOf(asset)) renderer.initTexture(texture)
   // three r158+: compile shaders without blocking (KHR_parallel_shader_compile). r162+ takes the target scene
@@ -109,9 +132,9 @@ async function warmup(asset: any) {
   if (asset?.scene && compileAsync && camera) await compileAsync.call(renderer, asset.scene, camera, scene)
 }
 
-function setAsset(url: string, patch: Partial<AssetState>) {
+function setAsset(key: string, patch: Partial<AssetState>) {
   updateAssets((assets) => {
-    if (assets[url]) assets[url] = { ...assets[url], ...patch }
+    if (assets[key]) assets[key] = { ...assets[key], ...patch }
   })
 }
 
@@ -119,12 +142,16 @@ function setAsset(url: string, patch: Partial<AssetState>) {
 function request(job: Job) {
   if (job.request) return job.request
   const { url, type } = job.entry
-  job.request = job.Proto
-    ? loadCached(job.Proto, url, job.extensions, (e) => {
+  // progress events carry no URL, so they can't be split between the files of an array entry
+  const onProgress = Array.isArray(url)
+    ? undefined
+    : (e: ProgressEvent) => {
         const patch: Partial<AssetState> = { bytesLoaded: e.loaded }
         if (!job.entry.size && e.lengthComputable && e.total) patch.bytesTotal = e.total
-        setAsset(url, patch)
-      })
+        setAsset(job.key, patch)
+      }
+  job.request = job.Proto
+    ? loadCached(job.Proto, url, job.extensions, onProgress)
     : Promise.reject(new Error(`No loader for ${type} asset ${url}: pass loaders={{ ${type}: LoaderClass }}`))
   // handled in start(), which may run a little later (after commit)
   job.request.catch(() => {})
@@ -136,7 +163,8 @@ function start(job: Job) {
   if (job.started) return
   job.started = true
   const { url, configure } = job.entry
-  setAsset(url, { status: 'loading' })
+  const key = job.key
+  setAsset(key, { status: 'loading' })
   request(job)
     .then(
       async (data) => {
@@ -147,9 +175,9 @@ function start(job: Job) {
           // the asset is usable without the warm-up: report it, don't hold up `ready`
           console.warn(`PreloadAssets: preparing ${url} failed`, error)
         }
-        setAsset(url, { status: 'loaded', data })
+        setAsset(key, { status: 'loaded', data })
       },
-      (error) => setAsset(url, { status: 'error', error: String(error?.message || error) })
+      (error) => setAsset(key, { status: 'error', error: String(error?.message || error) })
     )
     .then(afterSettle)
 }
@@ -165,7 +193,7 @@ function afterSettle() {
 
 function normalize(asset: string | AssetEntry, props: PreloadAssetsProps, gl: WebGLRenderer): Job {
   const entry = typeof asset === 'string' ? { url: asset } : asset
-  const type = entry.type || inferType(entry.url)
+  const type = entry.type || inferType(Array.isArray(entry.url) ? entry.url[0] : entry.url)
   const Proto = entry.loader || props.loaders?.[type] || DEFAULT_LOADERS[type]
   const typeExtensions = props.extensions?.[type]
   const extensions = (loader: any) => {
@@ -186,6 +214,7 @@ function normalize(asset: string | AssetEntry, props: PreloadAssetsProps, gl: We
   }
   return {
     entry: { ...entry, type, group: entry.group || 'critical' },
+    key: assetKey(entry.url),
     Proto,
     extensions,
     warmup: props.warmup !== false,
@@ -208,25 +237,25 @@ export function PreloadAssets(props: PreloadAssetsProps) {
 
   // Create jobs and send critical requests during render: hooks further down the tree (useKTX2, useGLTF)
   // suspend in the same render pass, and whichever request goes first owns the cache entry and loader setup.
-  const urls = props.assets.map((a) => (typeof a === 'string' ? a : a.url))
+  const keys = props.assets.map((a) => (typeof a === 'string' ? a : assetKey(a.url)))
   const manifest = useMemo(() => {
     const ready = usePreloader.getState().ready
     return props.assets.map((asset) => {
       const fresh = normalize(asset, props, gl)
-      const job = jobs.get(fresh.entry.url) || fresh
-      jobs.set(job.entry.url, job)
+      const job = jobs.get(fresh.key) || fresh
+      jobs.set(job.key, job)
       if (job.entry.group === 'critical' || ready) request(job)
       return job
     })
     // the manifest is read when the URLs change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, urls.join('\n')])
+  }, [gl, keys.join('\n\n')])
 
   useLayoutEffect(() => {
     // the store is updated after commit: updating it during render would re-render other components mid-render
     updateAssets((assets) => {
-      for (const { entry } of manifest) {
-        assets[entry.url] ??= {
+      for (const { entry, key } of manifest) {
+        assets[key] ??= {
           url: entry.url,
           type: entry.type,
           group: entry.group,

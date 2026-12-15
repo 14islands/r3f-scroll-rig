@@ -302,7 +302,7 @@ import { KTX2Loader, GLTFLoader } from 'three-stdlib'
 
 ```ts
 assets: (string | {
-  url: string
+  url: string | string[]           // an array is one entry, for hooks that take an array (see below)
   type?: 'texture' | 'ktx2' | 'gltf' | 'file' // default: from the extension (.ktx2, .glb/.gltf, images, anything else)
   group?: 'critical' | 'deferred' = 'critical'
   size?: number                    // bytes
@@ -320,9 +320,11 @@ onReady?: () => void
 How it behaves:
 
 - **Groups.** Every critical asset starts at once. Deferred assets start when every critical asset has loaded or failed. A `<PreloadAssets>` mounted before `ready` adds its critical assets to the wait. One mounted after `ready` loads everything right away.
-- **Same cache as R3F.** Assets are loaded through R3F's `useLoader` cache, keyed `[LoaderClass, url]`. `useLoader(TextureLoader, url)`, drei's `useTexture(url)`, `useKTX2(url)` and `useGLTF(url)` return the preloaded object without a second request. Two things break the match:
+- **Same cache as R3F.** Assets are loaded through R3F's `useLoader` cache, keyed `[LoaderClass, url]`. `useLoader(TextureLoader, url)`, drei's `useTexture(url)`, `useKTX2(url)` and `useGLTF(url)` return the preloaded object: no second request, decode or GPU upload. Two things break the match:
   - a different loader class. drei uses `KTX2Loader` and `GLTFLoader` from `three-stdlib`, which are not the classes in `three/examples/jsm`. Pass the ones your hooks use in `loaders`.
-  - the array form. `useTexture([a, b])` is cached under `[TextureLoader, a, b]`, so it loads again. Read each URL on its own, or use `useAsset`.
+  - the array form. `useTexture([a, b])` is cached under `[TextureLoader, a, b]`, one entry for both URLs, so it doesn't find the preloaded `a` and `b`. It loads them again and gets its own textures, which are decoded and uploaded to the GPU a second time. With cacheable responses the browser usually serves the files from its cache, so the cost is the duplicate textures and uploads more than the network.
+- **You don't need the array form with the preloader.** Outside a preloader, `useTexture([a, b])` is the way to load in parallel: separate `useTexture(a)` and `useTexture(b)` calls in one component load one after the other, because the first call suspends before the second runs. `<PreloadAssets>` already requests every critical asset at once before the scenes render, so single-URL calls find their asset in the cache, don't suspend and don't form a waterfall. Use `useTexture(url)` per texture, or `useAsset(url)`, which never suspends.
+- **Array entries, if you keep array hooks.** An entry with an array of URLs is preloaded under the same key: `{ url: [a, b] }` is what `useTexture([a, b])` reads. The URLs and their order must match the hook's exactly, so build both from one list. Read it with `useAsset([a, b])`, which returns the array. `useAsset(a)` doesn't see URLs inside an array entry. Loaders give no per-file progress for an array, so it counts as `size`, or as that many average-sized files, and moves when the whole entry has arrived.
 - **KTX2.** The loader gets `detectSupport(gl)` and your `transcoderPath`, and the transcoder is fetched together with the first textures instead of after them. There is no CDN default. Copy `node_modules/three/examples/jsm/libs/basis/` (`examples/js/libs/basis/` before three r148) to your public folder. If a component calls `useKTX2` for a URL that is not preloaded, pass it the same path: `useKTX2(url, '/basis/')`.
 - **GPU warm-up.** Each texture is uploaded with `gl.initTexture` when it arrives, so the first frame that shows it does not stall on the upload. glTF scenes are also compiled with `gl.compileAsync` where three has it (r158+, non-blocking with `KHR_parallel_shader_compile`). Older three skips that step. `preloadScene` from `useScrollRig` is the blunt alternative: one blocking render of the whole scene with culling off.
 - **Failures.** A failed asset is reported in `errors` and counts as settled. It never holds up `ready`.
@@ -506,16 +508,9 @@ ready: boolean // every critical asset loaded or failed, and uploaded. Never goe
 progress: number // 0..1 over the critical group, weighted by bytes. Never decreases, 1 exactly when ready
 loaded: number // settled critical assets
 total: number // registered critical assets
-errors: {
-  url: string
-  message: string
-}
-;[]
-deferred: {
-  loaded: number
-  total: number
-}
-assets: Record<string, AssetState> // per URL: status, bytesLoaded, bytesTotal, data, error
+errors: { url: string | string[]; message: string }[]
+deferred: { loaded: number; total: number }
+assets: Record<string, AssetState> // per entry: status, bytesLoaded, bytesTotal, data, error
 ```
 
 `assetsReady()` returns a promise for the same moment, for code outside React (`suspend(assetsReady, [])` in a page transition, for instance).
@@ -540,3 +535,5 @@ function Hero({ scale }) {
 ```
 
 Mount the mesh when the texture exists rather than adding `map` to an existing material: three needs `material.needsUpdate` when a map is added later.
+
+For an array entry, pass the same array: `useAsset<Texture[]>([a, b])`.
