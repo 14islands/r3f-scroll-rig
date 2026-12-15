@@ -6,7 +6,7 @@ interface WebGLImageProps {
     scrollState?: any;
     vertexShader?: string;
     fragmentShader?: string;
-    invalidateFrameLoop: boolean;
+    invalidateFrameLoop?: boolean;
     widthSegments?: number;
     heightSegments?: number;
 }

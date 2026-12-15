@@ -1,19 +1,29 @@
 import type Lenis from 'lenis';
 import { ScrollCallback, ScrollData } from './scrollbar/SmoothScrollbarTypes';
+declare type CanvasUser = {
+    instance?: number;
+    priority: number;
+    props: Record<string, any>;
+};
+export declare type CanvasChild = {
+    mesh: any;
+    props: Record<string, any>;
+    instances: number;
+    users: CanvasUser[];
+    base: Record<string, any>;
+};
 interface ScrollRigStore {
     debug: boolean;
     scaleMultiplier: number;
     globalRender: boolean;
     globalPriority: number;
     globalClearDepth: boolean;
-    globalRenderQueue: false | any[];
-    clearGlobalRenderQueue: () => void;
     isCanvasAvailable: boolean;
     hasSmoothScrollbar: boolean;
-    canvasChildren: Record<string, any | undefined>;
-    updateCanvas: (key: string, newProps: any) => void;
-    renderToCanvas: (key: string, mesh: any, props: any) => void;
-    removeFromCanvas: (key: string, dispose: boolean) => void;
+    canvasChildren: Record<string, CanvasChild>;
+    updateCanvas: (key: string, newProps: any, instance?: number) => void;
+    renderToCanvas: (key: string, mesh: any, props: any, instance?: number, priority?: number) => void;
+    removeFromCanvas: (key: string, dispose: boolean, instance?: number) => void;
     pageReflow: number;
     requestReflow: () => void;
     scroll: ScrollData;

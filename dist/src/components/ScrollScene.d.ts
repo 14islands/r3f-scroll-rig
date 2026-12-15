@@ -23,6 +23,7 @@ interface IScrollScene {
     as?: string;
     priority?: number;
     scene?: Scene;
+    [key: string]: any;
 }
 /**
  * Generic THREE.js Scene that tracks the dimensions and position of a DOM element while scrolling

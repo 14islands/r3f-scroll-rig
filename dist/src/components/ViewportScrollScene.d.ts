@@ -13,6 +13,7 @@ interface IViewportScrollScene {
     priority?: number;
     hud?: boolean;
     camera?: any;
+    [key: string]: any;
 }
 export interface ViewportScrollSceneChildProps {
     track: MutableRefObject<HTMLElement>;
