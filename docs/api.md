@@ -308,12 +308,13 @@ assets: (string | {
   size?: number                    // bytes
   loader?: LoaderClass             // per-asset loader class
   extensions?: (loader) => void    // like useLoader's third argument
-  configure?: (asset) => void      // runs before the GPU upload, e.g. to set colorSpace or flipY
+  configure?: (asset, gl) => void  // runs before the GPU upload, e.g. colorSpace, flipY or anisotropy
 })[]
 loaders?: { texture?, ktx2?, gltf?, file? } // defaults: TextureLoader, FileLoader. ktx2 and gltf have none
 extensions?: { texture?, ktx2?, gltf?, file? } // loader extensions per type
 transcoderPath?: string
 warmup?: boolean = true
+deferred?: 'auto' | 'manual' = 'auto' // 'manual': the deferred group waits for loadDeferred()
 onReady?: () => void
 ```
 
@@ -327,6 +328,8 @@ How it behaves:
 - **Array entries, if you keep array hooks.** An entry with an array of URLs is preloaded under the same key: `{ url: [a, b] }` is what `useTexture([a, b])` reads. The URLs and their order must match the hook's exactly, so build both from one list. Read it with `useAsset([a, b])`, which returns the array. `useAsset(a)` doesn't see URLs inside an array entry. Loaders give no per-file progress for an array, so it counts as `size`, or as that many average-sized files, and moves when the whole entry has arrived.
 - **KTX2.** The loader gets `detectSupport(gl)` and your `transcoderPath`, and the transcoder is fetched together with the first textures instead of after them. There is no CDN default. Copy `node_modules/three/examples/jsm/libs/basis/` (`examples/js/libs/basis/` before three r148) to your public folder. If a component calls `useKTX2` for a URL that is not preloaded, pass it the same path: `useKTX2(url, '/basis/')`.
 - **GPU warm-up.** Each texture is uploaded with `gl.initTexture` when it arrives, so the first frame that shows it does not stall on the upload. glTF scenes are also compiled with `gl.compileAsync` where three has it (r158+, non-blocking with `KHR_parallel_shader_compile`). Older three skips that step. `preloadScene` from `useScrollRig` is the blunt alternative: one blocking render of the whole scene with culling off.
+- **Uploads after `ready`.** Once something is on screen, textures are uploaded one per animation frame, so a batch of deferred assets doesn't drop frames. Before `ready` they go up as fast as possible.
+- **Settings that need a re-upload.** Changing filters, anisotropy, `flipY` or the color space after the upload (and setting `needsUpdate`) uploads the whole texture again. Set them in `configure`, which runs before the upload and gets the renderer: `configure: (t, gl) => (t.anisotropy = gl.capabilities.getMaxAnisotropy())`.
 - **Failures.** A failed asset is reported in `errors` and counts as settled. It never holds up `ready`.
 - **`frameloop="demand"`.** A frame is requested when an asset arrives.
 
@@ -415,6 +418,22 @@ function WaitForAssets() {
 ```
 
 With `@14islands/react-page-transitions`, render it inside the page (a layout component every page uses), not around `<PageTransitions>`. The page then suspends under the library's own boundary, and the appear transition plays when it resumes.
+
+#### No jank when the page appears
+
+Three kinds of GPU work land in the first frames of an intro animation unless they happen earlier:
+
+- **Deferred assets.** With `deferred="manual"`, the deferred group waits for `loadDeferred()`. Call it when the intro has finished. It only holds back assets that nothing else loads: a scene that calls `useKTX2(url)` for a deferred asset downloads and uploads it itself as soon as it mounts. Mount such scenes with `useAsset` (render nothing until the asset is there), so the hooks inside only read the cache.
+- **Re-uploads.** See `configure` above.
+- **Shader compiles.** A material compiles in the first frame that draws it, and meshes waiting for an intro are usually hidden, which three's `compile()` skips. `compileScene()` compiles everything in the global scene, hidden objects included, with `compileAsync` where three has it. Call it while the loading screen covers the canvas, once the critical scenes have mounted. Meshes that mount with the page, after the loading screen, aren't in the scene yet: pre-render an invisible mesh with the same material in the `GlobalCanvas` so its program is compiled and cached.
+
+```tsx
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+// in the loading screen's gate: assets on the GPU, scenes mounted, shaders compiled
+await assetsReady().then(nextFrame).then(nextFrame).then(compileScene)
+// when the intro is done
+loadDeferred()
+```
 
 #### Keeping the manifest complete
 

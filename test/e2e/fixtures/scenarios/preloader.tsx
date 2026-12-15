@@ -15,11 +15,14 @@
 //                       useTextureArray  drei useTexture([urls]), draws the first, own Suspense boundary
 //                       assetArray  useAsset([urls]), draws the first
 //                       uniformArray  useAsset(url), passed to a shader in an array uniform
+//                       hidden      invisible until the showHidden control, with its own shader
 //   hooks=now|ready   when the Suspense-based meshes mount: with the preloader (default) or after `ready`
 //   warmup=0          <PreloadAssets warmup={false}>
 //   bare=<url>        useTexture(url) in the canvas without its own Suspense boundary
 //   record            recordAssets() before the first render. rig.values.report() is assetReport()
 //   throwIn=<url>     that asset's `configure` throws
+//   configureAniso=<url>  that asset's `configure` sets anisotropy from the renderer
+//   deferredManual    <PreloadAssets deferred="manual">, rig.values.loadDeferred() starts the group
 // rig.log events:
 //   state    { ready, progress, loaded, total, errors } on every store change
 //   ready    when usePreloader().ready turns true; onReady and assetsReady() log their own events
@@ -27,7 +30,7 @@
 //   draw     { id } the first time a mesh is drawn
 //   compileAsync  renderer.compileAsync() calls (three r158+)
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { addEffect, addAfterEffect, useLoader, useThree } from '@react-three/fiber'
+import { addEffect, addAfterEffect, useLoader, useThree, invalidate } from '@react-three/fiber'
 import { useTexture, useKTX2, useGLTF } from '@react-three/drei'
 import { TextureLoader } from 'three'
 import type { Texture, Mesh, Object3D } from 'three'
@@ -41,8 +44,10 @@ import {
   assetsReady,
   recordAssets,
   assetReport,
+  loadDeferred,
+  compileScene,
 } from '@14islands/r3f-scroll-rig'
-import { TestCanvas, BoxMesh, rig, param, num, bool } from '../harness'
+import { TestCanvas, BoxMesh, rig, param, num, bool, useControl } from '../harness'
 import { TestScrollbar } from './basic'
 
 type MeshSpec = { id: string; kind: string; url?: any; color: string }
@@ -80,6 +85,13 @@ function UploadProbe() {
       wrap('texSubImage2D', (a) => (a.length === 7 ? fromSource(a, 6) : [a[4], a[5]])),
       wrap('texStorage2D', (a) => [a[3], a[4]]),
     ]
+    // shader programs: linked inside a frame means a compile stall in that frame
+    const link = ctx.linkProgram
+    ctx.linkProgram = function (...args: any[]) {
+      rig.event('link', { inFrame })
+      return link.apply(this, args)
+    }
+    restore.push(() => (ctx.linkProgram = link))
     // three r158+: log the async shader compile the preloader runs for glTF scenes
     const compileAsync = (gl as any).compileAsync
     if (compileAsync) {
@@ -191,6 +203,25 @@ function UniformArrayPlane({ id, url, scale }: any) {
   )
 }
 
+// hidden until the `showHidden` control, with a shader no other mesh uses
+function HiddenPlane({ id, scale }: any) {
+  const show = useControl('showHidden', false)
+  const ref = useRef<Mesh>(null!)
+  useLayoutEffect(() => {
+    rig.objects[id] = ref.current
+  }, [])
+  useEffect(() => invalidate(), [show])
+  return (
+    <mesh ref={ref} scale={scale} visible={show}>
+      <planeGeometry />
+      <shaderMaterial
+        vertexShader="void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+        fragmentShader="void main() { gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0); }"
+      />
+    </mesh>
+  )
+}
+
 function AssetArrayPlane({ id, url, scale }: any) {
   const textures = useAsset<Texture[]>(url)
   return textures ? <Plane id={id} map={textures[0]} scale={scale} /> : null
@@ -221,6 +252,7 @@ function MeshFor({ spec, scale }: { spec: MeshSpec; scale: any }) {
   if (kind === 'asset') return <AssetPlane id={id} url={url} scale={scale} />
   if (kind === 'gltf') return <AssetScene id={id} url={url} scale={scale} />
   if (kind === 'assetArray') return <AssetArrayPlane id={id} url={url} scale={scale} />
+  if (kind === 'hidden') return <HiddenPlane id={id} scale={scale} />
   if (kind === 'uniformArray') return <UniformArrayPlane id={id} url={url} scale={scale} />
   const Hook = suspending[kind]
   if (!Hook) throw new Error(`Unknown mesh kind ${kind}`)
@@ -266,17 +298,26 @@ function Late() {
   return show ? <Preload assets={json('late', [])} /> : null
 }
 
+// ?configureAniso=<url>: that asset's `configure` sets the anisotropy from the renderer
 // ?throwIn=<url>: that asset's `configure` throws
 const withThrow = (assets: any[]) =>
   assets.map((a) =>
-    a === param('throwIn')
+    a === param('configureAniso')
       ? {
           url: a,
-          configure: () => {
-            throw new Error('configure failed')
+          configure: (texture: Texture, gl: any) => {
+            texture.anisotropy = gl.capabilities.getMaxAnisotropy()
+            rig.event('configure', { hasRenderer: !!gl?.capabilities, anisotropy: texture.anisotropy })
           },
         }
-      : a
+      : a === param('throwIn')
+        ? {
+            url: a,
+            configure: () => {
+              throw new Error('configure failed')
+            },
+          }
+        : a
   )
 
 function Preload({ assets }: { assets: any[] }) {
@@ -286,6 +327,7 @@ function Preload({ assets }: { assets: any[] }) {
       loaders={{ ktx2: KTX2Loader, gltf: GLTFLoader }}
       transcoderPath="/basis/"
       warmup={bool('warmup', true)}
+      deferred={bool('deferredManual') ? 'manual' : 'auto'}
       onReady={() => rig.event('onReady')}
     />
   )
@@ -303,6 +345,8 @@ export default function PreloaderScenario() {
     recordAssets()
     rig.values.report = assetReport
   }
+  rig.values.loadDeferred = loadDeferred
+  rig.values.compileScene = compileScene
   const meshes: MeshSpec[] = json('meshes', [])
   return (
     <>

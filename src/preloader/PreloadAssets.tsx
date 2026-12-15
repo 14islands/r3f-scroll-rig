@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useThree, useLoader, invalidate } from '@react-three/fiber'
 import { TextureLoader, FileLoader } from 'three'
-import type { Texture, WebGLRenderer, Camera, Scene, Loader } from 'three'
+import type { Texture, WebGLRenderer, Camera, Scene, Loader, Object3D } from 'three'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { requestRender } from '../renderer-api'
@@ -37,8 +37,12 @@ export type AssetEntry = {
   loader?: LoaderClass
   /** runs on the loader before the request, like useLoader's third argument */
   extensions?: Extensions
-  /** called with the loaded asset before it is uploaded to the GPU, for instance to set colorSpace or flipY */
-  configure?: (asset: any) => void
+  /**
+   * called with the loaded asset and the renderer before the GPU upload, for instance to set colorSpace, flipY or
+   * `anisotropy = gl.capabilities.getMaxAnisotropy()`. Changing those after the upload (and setting needsUpdate)
+   * uploads the texture a second time.
+   */
+  configure?: (asset: any, gl: WebGLRenderer) => void
 }
 
 export type PreloadAssetsProps = {
@@ -54,6 +58,11 @@ export type PreloadAssetsProps = {
   transcoderPath?: string
   /** upload textures to the GPU as they arrive (gl.initTexture), and compile glTF scenes where three supports compileAsync */
   warmup?: boolean
+  /**
+   * "auto": the deferred group starts when the critical group is ready. "manual": it waits for `loadDeferred()`,
+   * for instance until an intro animation has finished, so its downloads and uploads don't compete with it.
+   */
+  deferred?: 'auto' | 'manual'
   onReady?: () => void
 }
 
@@ -77,6 +86,65 @@ let renderer: WebGLRenderer | null = null
 let camera: Camera | null = null
 let scene: Scene | null = null
 const transcoders = new WeakSet<object>()
+// <PreloadAssets deferred="manual"> holds the deferred group until loadDeferred()
+let deferredManual = false
+let deferredReleased = false
+const deferredAllowed = () => !deferredManual || deferredReleased
+
+const mayStart = (job: Job) => job.entry.group === 'critical' || (usePreloader.getState().ready && deferredAllowed())
+
+/**
+ * Compile the shaders of everything in the global scene, hidden objects included (three's compile() skips them).
+ * Call it while a loading screen covers the canvas, once the scenes that use the critical assets have mounted:
+ * otherwise each material compiles in the first frame that draws it, often the first frame of an animation.
+ * Uses compileAsync where three has it (r158+). Needs a mounted <PreloadAssets>.
+ */
+export async function compileScene() {
+  if (!renderer || !scene || !camera) return
+  const shown: Object3D[] = []
+  scene.traverse((obj) => {
+    if (!obj.visible) {
+      obj.visible = true
+      shown.push(obj)
+    }
+  })
+  let pending: Promise<unknown> | undefined
+  try {
+    // both collect materials synchronously, so the objects can be hidden again right after
+    const compileAsync = (renderer as any).compileAsync
+    if (compileAsync) pending = compileAsync.call(renderer, scene, camera)
+    else renderer.compile(scene, camera)
+  } finally {
+    for (const obj of shown) obj.visible = false
+  }
+  await pending
+}
+
+/** Start the deferred group of a <PreloadAssets deferred="manual">. Before `ready`, it starts at `ready`. */
+export function loadDeferred() {
+  deferredReleased = true
+  if (usePreloader.getState().ready) for (const job of jobs.values()) start(job)
+}
+
+// After `ready` something is on screen: upload one texture per animation frame instead of a burst that drops frames.
+// Before, the loading screen is all there is, and uploading as fast as possible gets to `ready` sooner.
+let uploadQueue: Promise<void> = Promise.resolve()
+function upload(texture: Texture) {
+  if (!usePreloader.getState().ready || typeof requestAnimationFrame === 'undefined') {
+    renderer?.initTexture(texture)
+    return Promise.resolve()
+  }
+  uploadQueue = uploadQueue.then(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          renderer?.initTexture(texture)
+          resolve()
+        })
+      )
+  )
+  return uploadQueue
+}
 
 /**
  * Load through R3F's own cache. `useLoader` is not a React hook under the hood: it calls suspend-react's
@@ -121,7 +189,7 @@ async function warmup(asset: any): Promise<void> {
     return
   }
   // https://github.com/mrdoob/three.js/issues/22696: upload now instead of during the first frame that uses it
-  for (const texture of texturesOf(asset)) renderer.initTexture(texture)
+  for (const texture of texturesOf(asset)) await upload(texture)
   // three r158+: compile shaders without blocking (KHR_parallel_shader_compile). r162+ takes the target scene
   // so lights and fog match. Older three has only the blocking compile(), which we skip.
   const compileAsync = (renderer as any).compileAsync
@@ -165,7 +233,7 @@ function start(job: Job) {
     .then(
       async (data) => {
         try {
-          configure?.(data)
+          if (configure && renderer) configure(data, renderer)
           if (job.warmup) await warmup(data)
         } catch (error) {
           // the asset is usable without the warm-up: report it, don't hold up `ready`
@@ -184,7 +252,7 @@ function afterSettle() {
   invalidate()
   if (criticalPending()) return
   markReady()
-  for (const job of jobs.values()) start(job)
+  if (deferredAllowed()) for (const job of jobs.values()) start(job)
 }
 
 // Add the jobs to the store and start the ones that may start. Idempotent.
@@ -201,8 +269,7 @@ function register(list: Job[]) {
       }
     }
   })
-  const ready = usePreloader.getState().ready
-  for (const job of list) if (job.entry.group === 'critical' || ready) start(job)
+  for (const job of list) if (mayStart(job)) start(job)
   if (!criticalPending()) afterSettle()
 }
 
@@ -249,6 +316,7 @@ export function PreloadAssets(props: PreloadAssetsProps) {
   renderer = gl
   camera = cam
   scene = globalScene
+  if (props.deferred === 'manual') deferredManual = true
   // development: let recordAssets() see which scenes are rendered (no-op unless recording)
   attachRecorder(gl)
 
@@ -256,12 +324,11 @@ export function PreloadAssets(props: PreloadAssetsProps) {
   // suspend in the same render pass, and whichever request goes first owns the cache entry and loader setup.
   const keys = props.assets.map((a) => (typeof a === 'string' ? a : assetKey(a.url)))
   const manifest = useMemo(() => {
-    const ready = usePreloader.getState().ready
     const list = props.assets.map((asset) => {
       const fresh = normalize(asset, props, gl)
       const job = jobs.get(fresh.key) || fresh
       jobs.set(job.key, job)
-      if (job.entry.group === 'critical' || ready) request(job)
+      if (mayStart(job)) request(job)
       return job
     })
     // Register right after this render, without waiting for the commit. R3F's <Canvas> wraps its children in a
