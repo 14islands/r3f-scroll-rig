@@ -1,0 +1,51 @@
+.wide {
+  grid-column: 1 / -1;
+}
+.caption {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: 10px;
+  color: var(--fg-2);
+}
+.darkTag {
+  background: transparent;
+  color: var(--fg-2);
+  padding: 0;
+}
+.lensControls {
+  grid-column: 1 / -1;
+  margin-bottom: 24px;
+}
+.half {
+  grid-column: 1 / span 6;
+}
+.half2 {
+  grid-column: 7 / span 6;
+}
+.half > div,
+.half2 > div {
+  border: 1px solid var(--rule);
+}
+.marginDemo {
+  margin-top: 9vh;
+}
+.marginFrame {
+  grid-column: 3 / span 8;
+  margin-block: 14vh;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .half,
+  .half2,
+  .marginFrame {
+    grid-column: 1 / -1;
+  }
+}

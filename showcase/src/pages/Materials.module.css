@@ -1,0 +1,78 @@
+.texInfo {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 20px;
+  align-self: end;
+}
+.texFigure {
+  grid-column: 6 / span 5;
+}
+
+.specs {
+  margin-top: 9vh;
+  row-gap: 64px;
+  align-items: start;
+}
+.spec {
+  grid-column: span 3;
+  display: grid;
+  gap: 10px;
+}
+.spec:nth-child(even) {
+  margin-top: 14vh;
+}
+.specHead {
+  display: flex;
+  gap: 10px;
+}
+.specCode code {
+  font-size: 11px;
+  text-transform: none;
+  white-space: normal;
+}
+.slider {
+  display: grid;
+  grid-template-columns: auto 1fr 4ch;
+  align-items: center;
+  gap: 10px;
+}
+.slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.parallax {
+  margin-top: 12vh;
+  align-items: start;
+}
+.parallaxItem {
+  grid-column: span 4;
+}
+.parallaxItem:nth-child(2) {
+  margin-top: 16vh;
+}
+
+.text {
+  margin-top: 10vh;
+}
+.textHeading {
+  grid-column: 1 / span 10;
+}
+.textNote {
+  grid-column: 1 / -1;
+  margin-top: 24px;
+}
+
+@media (max-width: 800px) {
+  .texInfo,
+  .texFigure,
+  .spec,
+  .parallaxItem,
+  .textHeading {
+    grid-column: 1 / -1;
+  }
+  .spec:nth-child(even),
+  .parallaxItem:nth-child(2) {
+    margin-top: 0;
+  }
+}

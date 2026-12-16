@@ -1,0 +1,86 @@
+.hud {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40px;
+  align-items: center;
+  color: var(--fg);
+  font-size: 10px;
+  background: var(--bg);
+  pointer-events: none;
+  transition:
+    color 0.6s var(--ease-in-out),
+    background-color 0.6s var(--ease-in-out);
+}
+.hud::before {
+  content: '';
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  top: 0;
+  height: 1px;
+  background: var(--rule);
+}
+.hud > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.frames {
+  grid-column: 1 / span 3;
+}
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--fg-3);
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+.led[data-on='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  transition: none;
+}
+
+.scroll {
+  grid-column: 4 / span 6;
+}
+.track {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: var(--rule-strong);
+}
+.bar {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.stats {
+  grid-column: 10 / span 3;
+  justify-content: flex-end;
+}
+
+@media (max-width: 800px) {
+  .frames {
+    grid-column: 1 / span 3;
+  }
+  .scroll {
+    grid-column: 4 / span 3;
+  }
+  .scroll > :nth-child(n + 4) {
+    display: none;
+  }
+  .hud > .stats {
+    display: none;
+  }
+}
