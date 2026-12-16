@@ -1,6 +1,6 @@
 // Test harness shared by all fixture pages. No three.js / R3F imports here:
 // the scrollbar-only page uses it and must stay free of them.
-import create from 'zustand'
+import { create } from 'zustand'
 
 export const params = new URLSearchParams(location.search)
 export const param = (name: string, fallback = '') => params.get(name) ?? fallback

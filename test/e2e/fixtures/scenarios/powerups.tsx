@@ -172,7 +172,7 @@ function Text() {
   )
 }
 
-const demos: Record<string, () => JSX.Element> = {
+const demos: Record<string, () => React.ReactElement> = {
   parallax: Parallax,
   sticky: Sticky,
   image: Image,

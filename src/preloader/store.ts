@@ -1,4 +1,4 @@
-import create from 'zustand'
+import { create } from 'zustand'
 
 export type AssetType = 'texture' | 'ktx2' | 'gltf' | 'file'
 export type AssetGroup = 'critical' | 'deferred'

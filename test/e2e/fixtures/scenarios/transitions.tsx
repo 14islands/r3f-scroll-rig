@@ -209,7 +209,7 @@ function Page({ name, height, children }: { name: string; height: number; childr
   )
 }
 
-const pages: Record<string, () => JSX.Element> = {
+const pages: Record<string, () => React.ReactElement> = {
   home: () => (
     <Page name="home" height={3000}>
       <BoxSlot id="h0" color="#ff0000" top={150} left={700} width={240} height={160} />
