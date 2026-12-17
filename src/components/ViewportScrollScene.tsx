@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, MutableRefObject, ReactNode } from 'react'
-import { Scene } from 'three'
+import { Scene, Vector3 } from 'three'
 import { useFrame, createPortal, useThree } from '@react-three/fiber'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
@@ -67,6 +67,7 @@ const Viewport = ({
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const get = useThree((state) => state.get)
+  const set = useThree((state) => state.set)
   const setEvents = useThree((state) => state.setEvents)
 
   const { renderViewport } = useScrollRig()
@@ -82,6 +83,14 @@ const Viewport = ({
 
   // The tracker re-measured (resize, reflow): bounds changed outside of scrolling, ask for a frame
   useLayoutEffect(() => {
+    // R3F 9 only injects the portal's `size` when the parent store changes: a scene mounted or re-measured while the
+    // canvas is settled kept its old size (0x0 on mount) and the camera didn't fit the element. Set it on the portal
+    // store (its `setSize` would resize the canvas)
+    const { size, viewport, camera } = get()
+    if (size.width !== bounds.width || size.height !== bounds.height) {
+      const next = { ...size, width: bounds.width, height: bounds.height }
+      set({ size: next, viewport: { ...viewport, ...viewport.getCurrentViewport(camera, new Vector3(), next) } })
+    }
     invalidate()
   }, [rect, scale])
 

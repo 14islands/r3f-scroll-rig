@@ -19,6 +19,23 @@ for (const [name, params] of configs) {
   })
 }
 
+// R3F 9 only injects a portal's size when the parent store changes: a viewport mounted after the canvas settled kept the
+// 0x0 size of its first render, so the camera didn't fit the element
+for (const [name, params] of [
+  ['perspective', {}],
+  ['orthographic', { ortho: true }],
+] as const) {
+  test(`${name}: viewports mounted after the canvas settled are aligned`, async ({ rig }) => {
+    await rig.open('viewport', { late: true, ...params })
+    await rig.waitIdle()
+    await rig.set({ viewports: true })
+    await rig.waitIdle()
+    expectAligned(await rig.snapshot(), 'after mount')
+    const frames = await rig.record(() => rig.wheel(120, { times: 6, interval: 40 }), { align: true })
+    expectAligned(frames, 'scrolling')
+  })
+}
+
 test('one viewport pass per visible scene, inside the element rect, plus the global pass', async ({ rig }) => {
   await rig.open('viewport')
   await rig.waitIdle()
