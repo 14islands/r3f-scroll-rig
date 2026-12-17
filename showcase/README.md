@@ -6,14 +6,16 @@ so it doubles as a reference implementation.
 
 ```sh
 cd showcase
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # static site in dist/
+yarn
+yarn dev           # http://localhost:5173
+yarn build         # static site in dist/
 ```
 
-- `npm run dev:src` aliases the rig to the library source in the repo root, so library changes show up live. Run `yarn`
+The showcase has its own `yarn.lock`: it runs on R3F 9, React 19 and three 0.187, while the library tests on R3F 8.
+
+- `yarn dev:src` aliases the rig to the library source in the repo root, so library changes show up live. Run `yarn`
   in the repo root first.
-- `BASE_PATH=/some/path/ npm run build` builds for a sub path. Deep links need the host to serve `index.html` for
+- `BASE_PATH=/some/path/ yarn build` builds for a sub path. Deep links need the host to serve `index.html` for
   unknown paths (the router is a small `history.pushState` wrapper in `src/router`).
 - `?nocaveat` turns off `failIfMajorPerformanceCaveat`, for software WebGL in headless browsers.
 - Keys: `g` toggles the column grid, `p` outlines the DOM proxies the canvas tracks. The header also switches WebGL off,

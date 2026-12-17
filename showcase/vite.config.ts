@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 
 // The showcase consumes the published package like any app would.
-// `npm run dev:src` aliases it to the library source one folder up instead, so changes to the rig show up live.
+// `yarn dev:src` aliases it to the library source one folder up instead, so changes to the rig show up live.
 // That needs the library's own dependencies installed (`yarn` in the repo root).
 const fromSource = process.env.RIG_SOURCE === 'src'
 const lib = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url))
