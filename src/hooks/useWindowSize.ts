@@ -1,6 +1,4 @@
 import { useState, useEffect } from 'react'
-import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
-import pkg from 'debounce'
 
 const isBrowser = typeof window !== 'undefined'
 const CANVAS_ID = 'ScrollRig-canvas'
@@ -40,7 +38,6 @@ function connect() {
   disconnect()
   observedCanvas = document.getElementById(CANVAS_ID)
   if (observedCanvas) {
-    const ResizeObserver = window.ResizeObserver || Polyfill
     observer = new ResizeObserver(measure)
     observer.observe(observedCanvas)
   } else {
@@ -60,6 +57,17 @@ function measure() {
     size = { width, height }
     listeners.forEach((listener) => listener())
   }
+}
+
+// trailing-edge debounce (a timeout even for 0ms, like the debounce package it replaces)
+function debounced(fn: () => void, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const call = () => {
+    clearTimeout(timer)
+    timer = setTimeout(fn, ms)
+  }
+  call.clear = () => clearTimeout(timer)
+  return call
 }
 
 function subscribe(listener: () => void) {
@@ -92,7 +100,7 @@ export function useWindowSize({ debounce = 0 }: ConfigProps = {}) {
 
   useEffect(() => {
     const sync = () => setWindowSize((prev) => (prev.width === size.width && prev.height === size.height ? prev : size))
-    const debouncedSync = pkg.debounce(sync, debounce)
+    const debouncedSync = debounced(sync, debounce)
     const unsubscribe = subscribe(debouncedSync)
     // update state right away with the current size
     sync()

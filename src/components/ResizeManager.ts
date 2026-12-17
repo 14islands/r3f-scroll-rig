@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
 
 import { useCanvasStore } from '../store'
 
@@ -12,8 +11,6 @@ export const ResizeManager = () => {
 
   // reflow on webfont loaded to prevent misalignments
   useEffect(() => {
-    const ResizeObserver = window.ResizeObserver || Polyfill
-
     // watch out for any random height change
     let observer = new ResizeObserver(() => {
       requestReflow()

@@ -1,0 +1,14 @@
+{
+  "name": "r3f-scroll-rig-e2e-min-stack",
+  "private": true,
+  "description": "Oldest supported versions. The e2e suite runs against these with E2E_OVERRIDES=test/e2e/stacks/min",
+  "dependencies": {
+    "@react-three/drei": "9.122.0",
+    "@react-three/fiber": "8.18.0",
+    "lenis": "1.3.29",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "three": "0.144.0",
+    "three-stdlib": "2.35.14"
+  }
+}

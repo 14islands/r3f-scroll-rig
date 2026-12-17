@@ -59,7 +59,10 @@ function useTracker(track: MutableRefObject<HTMLElement>, options?: TrackerOptio
   // bind useInView ref to current tracking element
   useLayoutEffect(() => {
     ref(track.current)
-  }, [track, track?.current])
+    // Since react-intersection-observer 11 the observation belongs to the ref callback, not the hook:
+    // release it on unmount, or a later tracker of the same element never gets an initial entry
+    return () => ref(null)
+  }, [ref, track, track?.current])
 
   // Using state so it's reactive
   const [scale, setScale] = useState<vec3>(vecn.vec3(0, 0, 0))
