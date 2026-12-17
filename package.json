@@ -15,7 +15,7 @@
       "default": "./dist/scrollrig.css"
     },
     "./scrollbar": {
-      "types": "./dist/scrollbar/index.d.ts",
+      "types": "./dist/src/scrollbar/index.d.ts",
       "require": "./dist/scrollbar.cjs",
       "import": "./dist/scrollbar.modern.js"
     },
@@ -43,7 +43,8 @@
     "dev": "microbundle watch",
     "test:e2e": "playwright test -c test/e2e/playwright.config.ts",
     "test:e2e:dist": "RIG_TARGET=dist playwright test -c test/e2e/playwright.config.ts",
-    "test:e2e:serve": "node test/e2e/server.mjs --watch"
+    "test:e2e:serve": "node test/e2e/server.mjs --watch",
+    "test:package": "node test/package/check-types.mjs"
   },
   "repository": {
     "type": "git",
