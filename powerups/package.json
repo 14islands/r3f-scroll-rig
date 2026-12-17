@@ -1,11 +1,6 @@
 {
-  "main": "../dist/powerups.cjs.js",
-  "module": "../dist/powerups.js",
+  "main": "../dist/powerups.cjs",
+  "module": "../dist/powerups.module.js",
   "types": "../dist/powerups/index.d.ts",
-  "type": "module",
-  "exports": {
-    "types": "./dist/powerups/index.d.ts",
-    "require": "./dist/powerups.cjs",
-    "import": "./dist/powerups.modern.js"
-  }
+  "type": "module"
 }
