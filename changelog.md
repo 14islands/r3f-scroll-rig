@@ -9,6 +9,7 @@
   - `react-intersection-observer` 11 (was 9). `useTracker` releases its observer on unmount, which v11 needs: without it a remounted tracker of the same element (canvas unmount and remount) got no initial entry and its mesh stayed hidden.
   - `suspend-react` 0.1.3 (was 0.0.8).
   - Removed `@juggle/resize-observer` (every supported browser has `ResizeObserver`), `query-string` (`?debug` is read with `URLSearchParams`) and `debounce`.
+  - Removed `supports-webp`. It decoded a test image whenever the rig's module loaded, to decide whether `useImageAsTexture` adds `image/webp` to its `Accept` header. Every browser that fetches with `ImageBitmapLoader` (Chromium, Firefox 98+) decodes webp, so the header now always has it, also on a first request that started before the test finished.
   - Types are built with `@types/react` 19 and use `React.JSX.Element`. React 18 apps need `@types/react` 18.2.6 or newer, the first with `React.JSX`.
 - `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
   - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
