@@ -1,0 +1,120 @@
+.demand {
+  margin-top: 8vh;
+  align-items: end;
+  row-gap: 32px;
+}
+.counter {
+  grid-column: 1 / span 8;
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  font-size: clamp(56px, 12.5vw, 240px);
+}
+.demandSide {
+  grid-column: 9 / span 4;
+  display: grid;
+  gap: 18px;
+  padding-bottom: 2vh;
+}
+.demandSide button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--fg-3);
+  vertical-align: 0;
+}
+.led[data-on='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.postControls {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.postFigure {
+  grid-column: 5 / -1;
+}
+.slider {
+  display: grid;
+  grid-template-columns: auto 1fr 4ch;
+  align-items: center;
+  gap: 10px;
+}
+.slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.tunnelFigure {
+  grid-column: 1 / span 7;
+}
+.tunnelSide {
+  grid-column: 9 / span 4;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.tunnelSide button {
+  justify-self: start;
+}
+.json {
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  text-transform: none;
+  color: var(--fg-2);
+  white-space: pre;
+}
+
+.table {
+  grid-column: 1 / span 9;
+  border-top: 1px solid var(--rule-strong);
+}
+.thead,
+.trow {
+  display: grid;
+  grid-template-columns: minmax(0, 24ch) 6ch 10ch 1fr;
+  gap: 2ch;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.trow > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trow {
+  text-transform: none;
+}
+.trow[data-inactive='true'] {
+  color: var(--fg-3);
+}
+.props {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tableNote {
+  grid-column: 10 / span 3;
+}
+
+@media (max-width: 800px) {
+  .counter,
+  .demandSide,
+  .postControls,
+  .postFigure,
+  .tunnelFigure,
+  .tunnelSide,
+  .table,
+  .tableNote {
+    grid-column: 1 / -1;
+  }
+}

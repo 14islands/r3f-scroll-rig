@@ -1,0 +1,270 @@
+/* ----------------------------------------------------------------------------
+   Chapter hero
+---------------------------------------------------------------------------- */
+
+.hero {
+  padding-top: calc(var(--header) + 9vh);
+  row-gap: 0;
+  align-items: start;
+}
+.heroKicker {
+  grid-column: 1 / span 4;
+  grid-row: 1;
+}
+.heroTitle {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 4vh 0 7vh -0.06em;
+}
+.heroText {
+  grid-column: 1 / span 4;
+  grid-row: 3;
+  display: grid;
+  gap: 40px;
+  padding-right: 2vw;
+}
+.features {
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+.features li {
+  display: grid;
+  grid-template-columns: 4ch 1fr;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  opacity: 0;
+  transform: translateX(-12px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 1s var(--ease-out);
+  transition-delay: calc(var(--i) * 60ms + 500ms);
+}
+:global(.page-enter-active) .features li,
+:global(.page-enter-done) .features li,
+:global(.page-appear-active) .features li,
+:global(.page-appear-done) .features li {
+  opacity: 1;
+  transform: none;
+}
+.heroImage {
+  grid-column: 5 / -1;
+  grid-row: 3;
+}
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: 10px;
+  color: var(--fg-2);
+}
+
+/* ----------------------------------------------------------------------------
+   Sections
+---------------------------------------------------------------------------- */
+
+.section {
+  position: relative;
+  padding-top: 22vh;
+}
+.sectionHead {
+  position: relative;
+  align-items: start;
+  padding-top: 18px;
+}
+.sectionHead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--margin);
+  right: var(--margin);
+  height: 1px;
+  background: var(--rule-strong);
+}
+.index {
+  grid-column: 1 / span 2;
+}
+.sectionTitle {
+  grid-column: 3 / span 5;
+  padding-right: 2vw;
+}
+.sectionText {
+  grid-column: 9 / span 4;
+  display: grid;
+  gap: 16px;
+}
+.sectionText p + p {
+  margin-top: 0.8em;
+}
+.api {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-transform: none;
+}
+.api code {
+  font-size: 11px;
+  color: var(--fg);
+}
+
+/* ----------------------------------------------------------------------------
+   Next chapter
+---------------------------------------------------------------------------- */
+
+.next {
+  position: relative;
+  padding-top: 26vh;
+  padding-bottom: 18vh;
+  align-items: start;
+}
+.next::before {
+  content: '';
+  position: absolute;
+  top: calc(26vh - 18px);
+  left: var(--margin);
+  right: var(--margin);
+  height: 1px;
+  background: var(--rule-strong);
+}
+.nextLabel {
+  grid-column: 1 / span 2;
+}
+.nextLink {
+  grid-column: 3 / -1;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: 18px;
+}
+.nextTitle {
+  grid-column: 1 / span 10;
+  display: block;
+}
+.nextKicker {
+  grid-column: 1 / span 4;
+}
+.nextImage {
+  grid-column: 5 / span 6;
+  margin-top: 4vh;
+}
+.arrow {
+  display: inline-block;
+  font-weight: 300;
+  color: var(--accent);
+  transition: transform 0.8s var(--ease-out);
+}
+.nextLink:hover .arrow,
+.nextTitle:hover .arrow {
+  transform: translateX(0.25em);
+}
+
+/* ----------------------------------------------------------------------------
+   Demo building blocks, shared by the chapter pages
+---------------------------------------------------------------------------- */
+
+.demo {
+  margin-top: 9vh;
+  align-items: start;
+}
+
+/* key / value readouts */
+.readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 2ch;
+  row-gap: 0;
+  align-content: start;
+  border-top: 1px solid var(--rule);
+}
+.readout > * {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.readout dt {
+  color: var(--fg-3);
+}
+.readout dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* horizontal meter: --v from 0 to 1 */
+.meter {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin-top: 6px;
+  background: var(--rule-strong);
+}
+.meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(var(--v, 0));
+  transform-origin: left;
+}
+
+/* segmented controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.control {
+  padding: 7px 11px 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 99px;
+  color: var(--fg-2);
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    background-color 0.3s;
+}
+.control:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.control[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+/* pill shown on a demo, pinned to a corner of its frame */
+.tag {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  padding: 4px 7px 3px;
+  background: var(--bg);
+  color: var(--fg);
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .heroKicker,
+  .heroText,
+  .heroImage,
+  .index,
+  .sectionTitle,
+  .sectionText,
+  .nextLabel,
+  .nextLink {
+    grid-column: 1 / -1;
+  }
+  .heroImage {
+    grid-row: auto;
+    margin-top: 6vh;
+  }
+  .heroText {
+    grid-row: auto;
+  }
+  .sectionTitle,
+  .sectionText {
+    margin-top: 16px;
+  }
+  .nextImage {
+    grid-column: 1 / -1;
+  }
+}

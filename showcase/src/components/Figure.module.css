@@ -1,0 +1,30 @@
+.figure {
+  position: relative;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+
+/* with the canvas the frame is only a proxy: the canvas paints the photo */
+:global(.js-has-global-canvas) .frame {
+  background: none;
+}
+
+.frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: 10px;
+  color: var(--fg-3);
+}
