@@ -1,5 +1,7 @@
 // Powerups and texture helpers. Param `which`: parallax | sticky | image | srcset | text
+// Param `render=custom`: globalRender={false} and the app renders at priority 1 (like an EffectComposer)
 import React, { Suspense, useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { UseCanvas, ScrollScene, useImageAsTexture, styles } from '@14islands/r3f-scroll-rig'
 import { ParallaxScrollScene, StickyScrollScene, WebGLImage, WebGLText } from '@14islands/r3f-scroll-rig/powerups'
 import { TestCanvas, BoxMesh, rig, param, num } from '../harness'
@@ -172,6 +174,15 @@ function Text() {
   )
 }
 
+// mounted with the canvas, so it subscribes before the scroll scenes: at the same priority it runs first
+function CustomRender() {
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera)
+    rig.count('custom-render')
+  }, 1)
+  return null
+}
+
 const demos: Record<string, () => JSX.Element> = {
   parallax: Parallax,
   sticky: Sticky,
@@ -182,9 +193,10 @@ const demos: Record<string, () => JSX.Element> = {
 
 export default function Powerups() {
   const Demo = demos[param('which', 'parallax')]
+  const custom = param('render', '') === 'custom'
   return (
     <>
-      <TestCanvas />
+      <TestCanvas globalRender={!custom}>{custom && <CustomRender />}</TestCanvas>
       <TestScrollbar />
       <Demo />
     </>

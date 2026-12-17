@@ -43,8 +43,8 @@ const SmoothScrollbarImpl = (
     on: (event: 'scroll' | 'virtual-scroll', cb: ScrollCallback | VirtualScrollCallback) =>
       // @ts-ignore
       lenis.current?.on(event, cb),
-    scrollTo: (target: ScrollToTarget, props: ScrollToConfig) => {
-      lenis.current?.scrollTo(target, props)
+    scrollTo: (target: ScrollToTarget, options?: ScrollToConfig) => {
+      lenis.current?.scrollTo(target, options)
       invalidate() // start the frameloop in case it's idle
     },
     raf: (time: number) => lenis.current?.raf(time),

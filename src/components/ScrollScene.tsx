@@ -132,8 +132,9 @@ function ScrollScene({
           scale,
           scrollState,
           inViewport,
-          // useFrame render priority (in case children need to run after)
-          priority: priority,
+          // useFrame priority of the parent (in case children need to run after). Without the global render the
+          // parent runs at 0: children at a higher priority would update after the app's own render pass
+          priority: globalRender ? priority : 0,
           // tunnel the rest
           ...props,
         })}

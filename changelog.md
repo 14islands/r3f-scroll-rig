@@ -20,6 +20,7 @@
   - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
   - Fix (9.0.0-next.1): that idle check treated every frame slower than 100ms as idle, so on a slow device (under 10fps while scrolling) Lenis advanced 1/60s per frame and scrolling crawled. A gap only counts as idle if Lenis was at rest after the previous frame. Found on the Cartier site under software WebGL: a wheel scroll took over 20s to settle instead of 0.9s.
   - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
+  - Fix: TypeScript: `scrollTo(target, options)` from `useScrollbar` takes Lenis' scroll options (`offset`, `immediate`, `duration`, `lock`, `onComplete`...). They were always passed on, but the type only allowed one argument.
   - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
   - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
@@ -33,8 +34,10 @@
   - Fix: `scissor` mode rendered nothing. `renderScissor` was called with `portalScene` instead of `scene`.
   - Fix: with `frameloop="demand"`, a mesh could stay hidden or in its old place when the element moved without scrolling (layout change, reflow, resize, jump). Visibility and position changes now request a frame.
   - Fix: TypeScript: unknown props are allowed (they were always passed to the children).
+  - Fix: with `globalRender={false}`, children got `priority` 1 while the scene itself updated at 0. A `StickyScrollScene` then placed its mesh after the app's render pass at priority 1 (an `EffectComposer`), one frame late: the mesh lagged behind the sticky element while scrolling. Children now get the priority the scene runs at, 0 without the global render.
 - `ViewportScrollScene`
   - Fix: same missing frame requests as `ScrollScene` on visibility and tracker changes.
+  - Fix: with R3F 9, a scene mounted after the canvas had settled (a page transition, content that loads late) kept the size of its first render, 0x0, and the camera didn't fit the element. R3F 9 only passes a portal's `size` on when the canvas store changes. The scene now sets its size when the tracker measures the element.
   - Fix: TypeScript: unknown props are allowed.
 - `GlobalRenderer`
   - Fix: when the last visible mesh hid (offscreen, or an inactive persistent mesh), its last image stayed on the canvas. One more frame is now rendered to clear it.

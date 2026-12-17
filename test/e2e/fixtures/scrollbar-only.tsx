@@ -12,6 +12,8 @@ function Tracked() {
   rig.values.tracker = tracker
   rig.values.scrollbar = { enabled }
   rig.values.scrollTo = scrollTo
+  // typed call with Lenis options: `tsc -p test/e2e` fails if the store types scrollTo with one argument
+  rig.values.scrollToTarget = () => scrollTo('#target', { offset: -100, immediate: true })
   rig.lenis = () => __lenis
   useEffect(() => {
     if (__lenis) rig.ready = true
