@@ -46,6 +46,8 @@ This is the global canvas component that should stay mounted in between page loa
   globalRender?: boolean
   globalPriority?: number
   globalClearDepth?: boolean
+  scrollWithPage?: boolean = false // keep meshes on their elements during native scrolling
+  overscan?: number = 0 // draw past the top and bottom of the viewport, as a fraction of its height
   // and all default R3F Canvas props
 />
 ```
@@ -64,6 +66,27 @@ style={{
   ...style,
 }}
 ```
+
+#### Touch and other native scrolling
+
+`SmoothScrollbar` keeps the meshes in step with the page because it scrolls from JavaScript, in the frame that draws them. It leaves touch, keyboard and scrollbar dragging to the browser. The browser scrolls on its own thread: the page moves on screen first, and the canvas catches up a frame or more later. On a phone the meshes visibly trail behind the DOM.
+
+`scrollWithPage` makes the canvas part of the page instead of fixing it to the window. After each frame it's placed at the scroll position the frame was drawn for. Whatever the browser scrolls until the next frame moves the canvas and the DOM together, so the meshes stay on their elements. Native momentum, the collapsing URL bar and pull-to-refresh keep working.
+
+```jsx
+const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
+
+<GlobalCanvas scrollWithPage overscan={isTouch ? 0.25 : 0} />
+<SmoothScrollbar />
+```
+
+- A fast flick can move the canvas edge into view before the next frame. `overscan={0.25}` draws a quarter of the viewport height extra above and below. The canvas gets 50% more pixels to fill: lower `dpr` if you need to. Wheel scrolling doesn't need overscan.
+- The canvas needs the whole page as its containing block. The rig sets `position: relative` on `<body>` if it's `static`. A positioned element between the canvas and the body has to cover the whole page.
+- `position: sticky` and `position: fixed` elements are the opposite case: they stand still while the page moves, and so does a fixed canvas. Turn `scrollWithPage` off while such a scene fills the screen. It can change at any time without a jump or a resize.
+- `useThree().size` is the size of the canvas, overscan included. Use `useWindowSize()` for the size of the viewport.
+- For your own pointer handling, map to the canvas, not the window. The rig does this for `eventPrefix="client"`.
+
+The alternative is Lenis' `syncTouch: true` (`<SmoothScrollbar config={{ syncTouch: true }} />`), which replaces native touch scrolling with a JavaScript imitation.
 
 #### Children as render function
 

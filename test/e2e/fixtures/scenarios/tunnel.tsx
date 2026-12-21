@@ -3,10 +3,11 @@
 // - <UseCanvas> with a function child (receives scroll rig state + props)
 // - useCanvas() hook and its returned `set` function
 // - ScrollScene tunneling unknown props to its child
-// Controls: color, fnColor, width (px of the tunnel box), sceneProp
+// - ?effect: a child that uses a tunneled prop in an effect, where R3F can't see the change
+// Controls: effectColor, color, fnColor, width (px of the tunnel box), sceneProp
 import React, { useEffect, useRef } from 'react'
 import { UseCanvas, ScrollScene, useCanvas } from '@14islands/r3f-scroll-rig'
-import { TestCanvas, BoxMesh, rig, useControl, useMountLog } from '../harness'
+import { TestCanvas, BoxMesh, rig, bool, useControl, useMountLog } from '../harness'
 import { TestScrollbar } from './basic'
 
 const box = (top: number, left: number, width = 300, height = 160): React.CSSProperties => ({
@@ -49,7 +50,50 @@ function HookMesh({ track, color }: any) {
   )
 }
 
-export default function Tunnel() {
+// sets the color from an effect, like a component that writes a uniform
+function EffectMesh({ track, color }: any) {
+  return (
+    <ScrollScene track={track}>
+      {(props: any) => <EffectBox color={color} scale={props.scale} />}
+    </ScrollScene>
+  )
+}
+
+function EffectBox({ color, scale }: any) {
+  const material = useRef<any>(null!)
+  useEffect(() => {
+    material.current.color.set(color)
+  }, [color])
+  return (
+    <mesh scale={scale}>
+      <planeGeometry />
+      <meshBasicMaterial ref={material} toneMapped={false} />
+    </mesh>
+  )
+}
+
+// On its own page: any other mesh that gets new props would request the frame for it
+function EffectOnly() {
+  const el = useRef<HTMLDivElement>(null!)
+  const color = useControl('effectColor', '#00ffff')
+  return (
+    <>
+      <TestCanvas />
+      <TestScrollbar />
+      <div ref={el} id="effect" style={box(80, 80)}>
+        <UseCanvas track={el} color={color}>
+          <EffectMesh />
+        </UseCanvas>
+      </div>
+    </>
+  )
+}
+
+export default function TunnelPage() {
+  return bool('effect') ? <EffectOnly /> : <Tunnel />
+}
+
+function Tunnel() {
   const tunnelEl = useRef<HTMLDivElement>(null!)
   const fnEl = useRef<HTMLDivElement>(null!)
   const hookEl = useRef<HTMLDivElement>(null!)

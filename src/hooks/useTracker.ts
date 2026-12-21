@@ -8,6 +8,7 @@ import vecn from 'vecn'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { mapLinear } from '../utils/math'
+import { config } from '../config'
 import { useCanvasStore } from '../store'
 import { useScrollbar } from '../scrollbar/useScrollbar'
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes'
@@ -24,7 +25,8 @@ function updateBounds(bounds: Bounds, rect: Rect, scroll: ScrollData, size: any)
   // move coordinate system so 0,0 is at center of screen
   bounds.x = bounds.left + rect.width * 0.5 - size.width * 0.5
   bounds.y = bounds.top + rect.height * 0.5 - size.height * 0.5
-  bounds.positiveYUpBottom = size.height - bounds.bottom // inverse Y
+  // inverse Y, from the bottom edge of the canvas
+  bounds.positiveYUpBottom = size.height * (1 + config.overscan) - bounds.bottom
 }
 
 function updatePosition(position: vec3, bounds: Bounds, scaleMultiplier: number) {

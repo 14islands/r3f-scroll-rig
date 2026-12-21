@@ -1,11 +1,11 @@
 import React, { useRef, useMemo } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { Group } from 'three'
 import vecn from 'vecn'
 // @ts-ignore
 import lerp from '@14islands/lerp'
 
-import { ScrollScene, useScrollRig } from '@14islands/r3f-scroll-rig'
+import { ScrollScene, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
 
 // Sticky mesh that covers full viewport size
 const StickyChild = ({
@@ -22,7 +22,7 @@ const StickyChild = ({
   offsetX = 0,
 }: any) => {
   const group = useRef<Group>(null!)
-  const size = useThree((s) => s.size)
+  const size = useWindowSize() // the viewport: the canvas can be taller (`overscan`)
 
   useFrame((_, delta) => {
     if (!scrollState.inViewport) return
@@ -111,7 +111,7 @@ const renderAsSticky = (
 }
 
 export const StickyScrollScene = ({ children, track, stickyLerp, fillViewport, ...props }: any) => {
-  const size = useThree((s) => s.size)
+  const size = useWindowSize() // the viewport: the canvas can be taller (`overscan`)
   const { scaleMultiplier } = useScrollRig()
 
   const internalRef = useRef(track.current)

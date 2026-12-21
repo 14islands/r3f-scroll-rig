@@ -66,7 +66,8 @@ function ScrollScene({
   const globalRender = useCanvasStore((state) => state.globalRender)
 
   const { bounds, scale, position, scrollState, inViewport, rect } = useTracker(track, {
-    rootMargin: inViewportMargin,
+    // with overscan the canvas shows more than the viewport: draw what's there
+    rootMargin: inViewportMargin ?? `${config.overscan * 100}%`,
     threshold: inViewportThreshold,
   })
 

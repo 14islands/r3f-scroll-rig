@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
 import pkg from 'debounce'
 
+import { config } from '../config'
+
 const isBrowser = typeof window !== 'undefined'
 const CANVAS_ID = 'ScrollRig-canvas'
 
@@ -19,7 +21,7 @@ type ConfigProps = {
  * no matter how many trackers are mounted.
  *
  * Measures the canvas if we can find it, since 100vh !== window.innerHeight on mobile,
- * otherwise the window.
+ * otherwise the window. The canvas' overscan is outside of the viewport and not part of the size.
  */
 let size: WindowSize = {
   width: isBrowser ? window.innerWidth : Infinity,
@@ -54,7 +56,7 @@ function measure() {
   if (canvasEl !== observedCanvas) connect()
 
   const width = canvasEl ? canvasEl.clientWidth : window.innerWidth
-  const height = canvasEl ? canvasEl.clientHeight : window.innerHeight
+  const height = canvasEl ? Math.round(canvasEl.clientHeight / (1 + 2 * config.overscan)) : window.innerHeight
 
   if (width !== size.width || height !== size.height) {
     size = { width, height }
