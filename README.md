@@ -382,6 +382,8 @@ Post processing runs in a separate pass so you need to manually disable the glob
 </GlobalCanvas>
 ```
 
+Run your render pass with a `useFrame` priority of 1 or higher. Scroll scenes and their children update at priority 0 when `globalRender` is off, so they are in place before your pass renders.
+
 Note: `ViewportScrollScene` will not be affected by global postprocessing effects since it runs in a separate render pass.
 
 </details>

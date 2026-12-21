@@ -1,4 +1,5 @@
 import { ReactElement } from 'react'
+import type Lenis from 'lenis'
 
 export type ScrollCallback = (props: {
   scroll: number
@@ -18,13 +19,9 @@ export interface ScrollData {
   scrollDirection?: string
 }
 
-export type ScrollToTarget = number | HTMLElement | string
-export type ScrollToConfig = {
-  offset: number
-  immediate: boolean
-  duration: number
-  easing: (t: number) => number
-}
+// what Lenis' scrollTo takes: a position, selector or element, and its options (offset, immediate, duration, lock...)
+export type ScrollToTarget = Parameters<Lenis['scrollTo']>[0]
+export type ScrollToConfig = NonNullable<Parameters<Lenis['scrollTo']>[1]>
 
 export interface ISmoothScrollbar {
   children?: (props: any) => ReactElement
