@@ -43,7 +43,7 @@ export function Post() {
     gl.setClearColor(stage.bg, 1)
 
     finish.uniforms.get('uVelocity')!.value = motion.norm
-    finish.uniforms.get('uGrain')!.value = 0.09 - stage.bg.g * 0.035
+    finish.uniforms.get('uGrain')!.value = 0.055
 
     curtain.uniforms.get('uProgress')!.value = stage.curtain
     ;(curtain.uniforms.get('uColor')!.value as Color).copy(stage.curtainColor)

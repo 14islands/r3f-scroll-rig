@@ -1,0 +1,48 @@
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.frame {
+  position: absolute;
+  right: var(--margin);
+  top: 50%;
+  height: min(64svh, 45vw);
+  aspect-ratio: 4 / 3;
+  transform: translateY(-50%);
+}
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.text {
+  position: absolute;
+  left: var(--margin);
+  top: 50%;
+  width: 30%;
+  transform: translateY(-50%);
+}
+.text p {
+  margin-top: 24px;
+  max-width: 32ch;
+}
+.first {
+  opacity: calc(1 - (var(--p) - 0.1) * 12);
+}
+.last {
+  opacity: calc((var(--p) - 0.88) * 12);
+}
+
+@media (max-width: 800px) {
+  .frame {
+    left: var(--margin);
+    height: auto;
+    top: 60%;
+  }
+  .text {
+    top: calc(var(--header) + 28px);
+    right: var(--margin);
+    width: auto;
+    transform: none;
+  }
+}

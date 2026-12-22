@@ -11,6 +11,7 @@ import f from '../components/Figure.module.css'
 import { Segmented } from '../components/demo/Segmented'
 import { frames, onFrame } from '../canvas/stage'
 import { useUI, type PostEffect } from '../hooks/useUI'
+import { Print } from './rendering/Print'
 import { chapterByPath } from '../data/chapters'
 import { images, small, srcSet, type ImageId } from '../data/images'
 import type { ImageSettings } from '../webgl/ImagePlane'
@@ -25,6 +26,7 @@ export function RenderingPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Print />
       <DemandSection />
       <PostSection />
       <TunnelSection />
