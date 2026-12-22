@@ -61,6 +61,7 @@
   - Perf: all hook instances share one ResizeObserver instead of one per tracker, and it's no longer recreated on every resize.
 - `useImageAsTexture`
   - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
+  - Fix: two `<img>` with identical props (the same photo twice on a page) crashed the canvas with "Maximum call stack size exceeded". The cache key was compared with a deep equal, which followed the first image into React's fiber tree.
 
 ## v8.15.0
 

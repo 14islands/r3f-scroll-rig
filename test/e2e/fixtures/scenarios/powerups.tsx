@@ -1,4 +1,4 @@
-// Powerups and texture helpers. Param `which`: parallax | sticky | image | srcset | text
+// Powerups and texture helpers. Param `which`: parallax | sticky | image | srcset | twins | text
 // Param `render=custom`: globalRender={false} and the app renders at priority 1 (like an EffectComposer)
 import React, { Suspense, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -135,6 +135,35 @@ function Srcset() {
   )
 }
 
+// the same photo twice: two <img> with identical props
+function Twin() {
+  const box = useRef<HTMLDivElement>(null!)
+  const img = useRef<HTMLImageElement>(null!)
+  return (
+    <div ref={box} style={{ width: 200, height: 200 }}>
+      <img ref={img} src="/assets/split.png" crossOrigin="anonymous" alt="" width={200} height={200} />
+      <UseCanvas>
+        <ScrollScene track={box}>
+          {(props: any) => (
+            <Suspense fallback={null}>
+              <TexturedPlane img={img} scale={props.scale} />
+            </Suspense>
+          )}
+        </ScrollScene>
+      </UseCanvas>
+    </div>
+  )
+}
+
+function Twins() {
+  return (
+    <div style={{ display: 'flex', gap: 100, padding: 100, height: 2000 }}>
+      <Twin />
+      <Twin />
+    </div>
+  )
+}
+
 function Text() {
   const el = useRef<HTMLParagraphElement>(null!)
   return (
@@ -188,6 +217,7 @@ const demos: Record<string, () => JSX.Element> = {
   sticky: Sticky,
   image: Image,
   srcset: Srcset,
+  twins: Twins,
   text: Text,
 }
 

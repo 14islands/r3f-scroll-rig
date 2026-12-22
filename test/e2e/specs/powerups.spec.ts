@@ -82,6 +82,16 @@ test('useImageAsTexture loads the srcset candidate the browser picked', async ({
   expect(await rig.pixel(260, 180)).toEqual([0, 255, 0, 255])
 })
 
+test('useImageAsTexture works for two images with the same props', async ({ rig }) => {
+  await rig.open('powerups', { which: 'twins' })
+  // top half red, bottom half blue. The fixture fails the test if the canvas throws
+  for (const x of [200, 500]) {
+    await waitForPixel(rig, x, 150)
+    expect(await rig.pixel(x, 150), `top at ${x}`).toEqual([255, 0, 0, 255])
+    expect(await rig.pixel(x, 250), `bottom at ${x}`).toEqual([0, 0, 255, 255])
+  }
+})
+
 test('WebGLText renders the text inside the DOM text box', async ({ rig }) => {
   await rig.open('powerups', { which: 'text' })
   await rig.eval(() => document.fonts.load('48px testfont'))
