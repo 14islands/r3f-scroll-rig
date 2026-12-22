@@ -3,7 +3,8 @@
 // With frameloop="demand" nothing renders unless something asks for a frame, so an animation has to keep
 // requesting frames until it's done. <TweenTicker> runs every active tween once per frame and calls
 // invalidate() while any are left.
-import { invalidate, useFrame } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
+import { invalidate } from './invalidate'
 
 export const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t))
 export const easeInOutExpo = (t: number) =>

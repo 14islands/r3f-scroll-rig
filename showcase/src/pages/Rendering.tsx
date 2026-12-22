@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { styles, useCanvas, useCanvasStore } from '@14islands/r3f-scroll-rig'
 
+import { invalidate } from '../canvas/invalidate'
 import { Page } from '../components/chapter/Page'
 import { ChapterHero } from '../components/chapter/ChapterHero'
 import { NextChapter } from '../components/chapter/NextChapter'

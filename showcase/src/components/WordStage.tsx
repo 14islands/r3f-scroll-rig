@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { useScrollRig } from '@14islands/r3f-scroll-rig'
 import { MathUtils } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import { Stage } from './Stage'
 import { useWord, WordFaces, wordClass, wordBox } from './Word'
 import { Place, type StageSceneProps } from '../webgl/StageScene'

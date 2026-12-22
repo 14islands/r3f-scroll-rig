@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePreloader, compileScene } from '@14islands/r3f-scroll-rig'
-import { invalidate } from '@react-three/fiber'
 
+import { invalidate } from '../canvas/invalidate'
 import { Word } from '../components/Word'
 import { placeClass } from '../components/WordStage'
 import { restingWord, type WordMotion } from '../webgl/word/WordScene'

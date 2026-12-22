@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { styles } from '@14islands/r3f-scroll-rig'
 
+import { invalidate } from '../../canvas/invalidate'
 import { Stage } from '../../components/Stage'
 import { PHOTO, Papercut, papercutAt, sheets, type PapercutState } from '../../webgl/Papercut'
 import { images, large, small } from '../../data/images'

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { styles } from '@14islands/r3f-scroll-rig'
 import { usePageTransition } from '@14islands/react-page-transitions'
 
+import { invalidate } from '../../canvas/invalidate'
 import { Stage } from '../../components/Stage'
 import { StageViewport } from '../../webgl/StageViewport'
 import { House, HouseDrawing, drawings, type Lens } from '../../webgl/viewports/House'

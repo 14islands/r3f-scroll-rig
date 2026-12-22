@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
-import { invalidate, useFrame } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useAsset, usePreloader, useScrollRig } from '@14islands/r3f-scroll-rig'
 import { BoxGeometry, Color, MathUtils, ShaderMaterial, Vector3, type Group, type Mesh, type Texture } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import { deferredImages } from '../canvas/Canvas'
 import { palette, stage as page } from '../canvas/stage'
 import { easeInOutCubic, tween } from '../canvas/tween'

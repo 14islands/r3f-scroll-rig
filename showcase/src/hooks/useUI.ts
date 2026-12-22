@@ -1,5 +1,5 @@
-import { invalidate } from '@react-three/fiber'
 import { create } from 'zustand'
+import { invalidate } from '../canvas/invalidate'
 
 // App-wide UI switches
 type UI = {

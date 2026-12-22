@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { invalidate, useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useScrollRig } from '@14islands/r3f-scroll-rig'
 import {
   BufferAttribute,
@@ -14,6 +14,7 @@ import {
   type Texture,
 } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import ridges from '../data/ridges.json'
 import { palette, stage as page } from '../canvas/stage'
 import { images, large, small, type ImageId } from '../data/images'

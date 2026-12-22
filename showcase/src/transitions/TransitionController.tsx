@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { useScrollbar } from '@14islands/r3f-scroll-rig'
 
+import { invalidate } from '../canvas/invalidate'
 import { onFrame, setBackground, stage, themes, transition, type Theme } from '../canvas/stage'
 import { tween, easeInOutExpo, easeInOutCubic } from '../canvas/tween'
 import { themeOf } from '../data/chapters'

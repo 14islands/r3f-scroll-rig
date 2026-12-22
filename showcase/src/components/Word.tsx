@@ -1,8 +1,8 @@
 import { useMemo, useRef, type CSSProperties, type RefObject } from 'react'
 import { ScrollScene, UseCanvas, useScrollRig, styles, type ScrollState } from '@14islands/r3f-scroll-rig'
-import { invalidate } from '@react-three/fiber'
 import type { Texture } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import { WordScene, restingWord, type WordMotion, type WordPointer, type WordTone } from '../webgl/word/WordScene'
 import { isTouch } from '../hooks/device'
 import type { WordPair } from '../data/chapters'

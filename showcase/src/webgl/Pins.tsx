@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
-import { invalidate, useFrame, useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { useScrollRig } from '@14islands/r3f-scroll-rig'
 import {
   Color,
@@ -14,6 +14,7 @@ import {
   type Texture,
 } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import { palette, stage as page } from '../canvas/stage'
 import { small, type ImageId } from '../data/images'
 import { isTouch } from '../hooks/device'

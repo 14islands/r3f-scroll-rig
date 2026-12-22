@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
-import { invalidate, useFrame } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { EffectComposer } from '@react-three/postprocessing'
 import type { Color } from 'three'
 
+import { invalidate } from './invalidate'
 import { FinishEffect, CurtainEffect, PrintEffect } from './effects'
 import { motion } from './motion'
 import { stage } from './stage'

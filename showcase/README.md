@@ -66,7 +66,7 @@ priority 10 (`src/canvas/Post.tsx`). Viewports render after it at priority 11 wi
 rectangle, so post-processing doesn't paint over them.
 
 **Frames on demand.** Nothing renders while nothing moves. Anything that changes the picture must ask for a frame:
-`tween()` calls `invalidate()` until it's done, `useUI` does on every switch, and components that write uniforms from an
+`tween()` calls `invalidate()` (from `src/canvas/invalidate.ts`, which survives a failed WebGL start) until it's done, `useUI` does on every switch, and components that write uniforms from an
 effect or a pointer event call it themselves. The frame counter in the bottom bar shows when the canvas is idle.
 
 **Persistent meshes.** Each chapter has one image mesh that lives for the whole visit. The canvas mounts all six up front

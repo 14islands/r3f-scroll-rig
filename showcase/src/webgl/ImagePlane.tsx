@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { invalidate, useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { MathUtils, type Mesh, type Texture } from 'three'
 import type { ScrollState } from '@14islands/r3f-scroll-rig'
 
+import { invalidate } from '../canvas/invalidate'
 import { ImageMaterial } from './ImageMaterial'
 import { motion } from '../canvas/motion'
 import { stage } from '../canvas/stage'

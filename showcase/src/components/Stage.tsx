@@ -10,13 +10,13 @@ import {
   type RefObject,
 } from 'react'
 import { UseCanvas, useScrollRig, useScrollbar, useTracker } from '@14islands/r3f-scroll-rig'
-import { invalidate } from '@react-three/fiber'
 import { MathUtils } from 'three'
 
+import { invalidate } from '../canvas/invalidate'
 import { useScrollTick } from './demo/useScrollTick'
 import { StageCanvas, type StageSceneProps } from '../webgl/StageScene'
 import { transition } from '../canvas/stage'
-import { pin } from '../hooks/useUI'
+import { pin, useUI } from '../hooks/useUI'
 import s from './Stage.module.css'
 
 /** Read every frame by the scene and by the DOM overlay. Never triggers a render. */
@@ -32,7 +32,7 @@ export const StageContext = createContext<StageContextValue | null>(null)
 
 type Props = {
   id?: string
-  length: number // how many screens of scrolling the stage holds still for, plus one
+  length: number // height of the area in screens. The stage holds still for one less. Without the canvas it's always 1
   label?: string
   className?: string
   style?: CSSProperties
@@ -49,6 +49,7 @@ export function Stage({ id, length, label, className, style, scene, onProgress, 
   const area = useRef<HTMLDivElement>(null)
   const sticky = useRef<HTMLDivElement>(null)
   const { hasSmoothScrollbar } = useScrollRig()
+  const enhanced = useUI((state) => state.enhanced)
   const { scroll, enabled } = useScrollbar()
   const { rect, inViewport } = useTracker(area as RefObject<HTMLElement>, { rootMargin: '15%' })
   const stage = useRef<StageState>({ p: 0, top: 0, shown: 0 }).current
@@ -60,7 +61,7 @@ export function Stage({ id, length, label, className, style, scene, onProgress, 
     if (!el || !size.height) return
     const top = rect.top - (enabled && !transition.active ? scroll.y : window.scrollY)
     const travel = rect.height - size.height
-    stage.p = MathUtils.clamp(-top / Math.max(1, travel), 0, 1)
+    stage.p = travel > 1 ? MathUtils.clamp(-top / travel, 0, 1) : 0
     // scrolling in, stuck, scrolling out
     stage.top = top > 0 ? top : Math.min(0, top + travel)
     stage.shown = 1 - Math.min(1, Math.abs(stage.top) / size.height)
@@ -88,7 +89,7 @@ export function Stage({ id, length, label, className, style, scene, onProgress, 
   useEffect(() => () => pin(stage, false), [])
 
   return (
-    <div ref={area} id={id} className={s.area} style={{ height: `${length * 100}svh` }}>
+    <div ref={area} id={id} className={s.area} style={{ height: `${(enhanced ? length : 1) * 100}svh` }}>
       <div
         ref={sticky}
         className={[s.sticky, className].filter(Boolean).join(' ')}

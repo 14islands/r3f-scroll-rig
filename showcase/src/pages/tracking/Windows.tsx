@@ -1,9 +1,10 @@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
-import { invalidate, useFrame, useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { ScrollScene, UseCanvas, styles, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
 import type { ScrollState } from '@14islands/r3f-scroll-rig'
 import { MathUtils, SRGBColorSpace, TextureLoader } from 'three'
 
+import { invalidate } from '../../canvas/invalidate'
 import { WindowMaterial } from '../../webgl/WindowMaterial'
 import { images, large, small, type ImageId } from '../../data/images'
 import { stage } from '../../canvas/stage'
