@@ -57,6 +57,7 @@ export function boxIn(el: HTMLElement, root: HTMLElement, flat?: HTMLElement | n
   return {
     x: a.left + a.width / 2 - b.left - b.width / 2,
     y: b.top + b.height / 2 - a.top - a.height / 2,
+    left: a.left - b.left,
     top: a.top - b.top,
     width: a.width,
     height: a.height,

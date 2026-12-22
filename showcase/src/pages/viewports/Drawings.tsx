@@ -23,6 +23,7 @@ export function Drawings() {
   const lens = useMemo<Lens>(() => ({ fov: 2, distance: 0 }), [])
   const pointer = useMemo(() => ({ x: 0, y: 0 }), [])
   const root = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const fov = useRef<HTMLSpanElement>(null)
   const distance = useRef<HTMLSpanElement>(null)
 
@@ -57,13 +58,15 @@ export function Drawings() {
       label="A viewport on a sticky element"
       onProgress={(p) => setNow(p < 0.2 ? 0 : p < 0.49 ? 1 : p < 0.88 ? 2 : 3)}
       scene={(stage) => (
-        <StageViewport {...stage} visible={visible}>
+        <StageViewport {...stage} el={frame} visible={visible}>
           {(camera) => <House stage={stage.stage} camera={camera} lens={lens} pointer={pointer} />}
         </StageViewport>
       )}
     >
       <div ref={root} className={s.stage} onPointerMove={look}>
-        <HouseDrawing className={`${s.svg} ${styles.hiddenWhenSmooth}`} />
+        <div ref={frame} className={s.frame} data-proxy="renderViewport()">
+          <HouseDrawing className={`${s.svg} ${styles.hiddenWhenSmooth}`} />
+        </div>
         <div className={s.title}>
           <div className={s.names} data-now={now}>
             {drawings.map((d) => (

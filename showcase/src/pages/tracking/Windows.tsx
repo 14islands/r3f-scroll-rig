@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { invalidate, useFrame } from '@react-three/fiber'
-import { ScrollScene, UseCanvas, styles, useAsset, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
+import { invalidate, useFrame, useLoader } from '@react-three/fiber'
+import { ScrollScene, UseCanvas, styles, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
 import type { ScrollState } from '@14islands/r3f-scroll-rig'
-import { MathUtils, type Texture } from 'three'
+import { MathUtils, SRGBColorSpace, TextureLoader } from 'three'
 
 import { WindowMaterial } from '../../webgl/WindowMaterial'
 import { images, large, small, type ImageId } from '../../data/images'
 import { stage } from '../../canvas/stage'
 import { easeInOutCubic } from '../../canvas/tween'
-import { isTouch } from '../../hooks/device'
+import { isSmall, isTouch } from '../../hooks/device'
 import s from './Windows.module.css'
 
 const VIEW: ImageId = 'blacksand-mountains'
+const url = isSmall ? small(VIEW) : large(VIEW)
 
 // left, top, width, height: % of the wall's width, vh, % and vh. Plain CSS, nothing the canvas knows about
-const layout = isSmallScreen()
+const layout = isSmall
   ? [
       [4, 42, 58, 34],
       [68, 58, 28, 48],
@@ -31,8 +32,8 @@ const layout = isSmallScreen()
       [3, 96, 26, 78],
       [77, 66, 20, 88],
       [36, 130, 34, 62],
-      [3, 192, 48, 34],
-      [58, 214, 39, 52],
+      [3, 202, 48, 34],
+      [58, 222, 39, 52],
     ]
 
 const eye = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -73,7 +74,7 @@ function Window({ box: [left, top, width, height], index }: { box: number[]; ind
       style={{ left: `${left}%`, top: `${top}vh`, width: `${width}%`, height: `${height}vh` }}
       data-proxy="ScrollScene"
     >
-      <img className={styles.hiddenWhenSmooth} src={small(VIEW)} alt={index ? '' : images[VIEW].alt} loading="lazy" />
+      <img className={styles.hiddenWhenSmooth} src={url} alt={index ? '' : images[VIEW].alt} crossOrigin="anonymous" />
       <span className="t-label">
         {width}% × {height}vh
       </span>
@@ -89,20 +90,26 @@ function Window({ box: [left, top, width, height], index }: { box: number[]; ind
 function WindowScene({ track }: { track: RefObject<HTMLElement> }) {
   return (
     <ScrollScene track={track as any} inViewportMargin="10%">
-      {({ scale, scrollState }) => <Opening scale={scale} scrollState={scrollState} />}
+      {({ scale, scrollState }) => (
+        <Suspense fallback={null}>
+          <Opening scale={scale} scrollState={scrollState} />
+        </Suspense>
+      )}
     </ScrollScene>
   )
 }
 
 function Opening({ scale, scrollState }: { scale: ArrayLike<number>; scrollState: ScrollState }) {
   const material = useMemo(() => new WindowMaterial(), [])
-  const texture = useAsset<Texture>(large(VIEW))
+  // one texture for all openings: useLoader caches by URL
+  const texture = useLoader(TextureLoader, url)
+  texture.colorSpace = SRGBColorSpace
   const { scaleMultiplier: unit } = useScrollRig()
   const viewport = useWindowSize()
   const u = material.uniforms
   useEffect(() => () => material.dispose(), [material])
   useEffect(() => {
-    u.uMap.value = texture ?? null
+    u.uMap.value = texture
     u.uImage.value = images[VIEW].width / images[VIEW].height
     invalidate()
   }, [texture])
@@ -125,14 +132,9 @@ function Opening({ scale, scrollState }: { scale: ArrayLike<number>; scrollState
     u.uOpacity.value = stage.pageOpacity
   })
 
-  if (!texture) return null
   return (
     <mesh material={material} scale={[scale[0], scale[1], 1]}>
       <planeGeometry />
     </mesh>
   )
-}
-
-function isSmallScreen() {
-  return typeof window !== 'undefined' && window.innerWidth <= 800
 }

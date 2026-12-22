@@ -1,5 +1,13 @@
 .stage {
+  display: grid;
+  grid-template-columns: 1fr 3.2fr;
   height: 100svh;
+  padding: var(--header) 0 var(--hud);
+}
+.frame {
+  grid-column: 2;
+  grid-row: 1;
+  border-left: 1px solid var(--rule);
 }
 .svg {
   position: absolute;
@@ -7,14 +15,12 @@
   width: 100%;
   height: 100%;
 }
-/* the model passes underneath: the text keeps its own ground, flush with the header */
 .title {
-  position: absolute;
-  top: var(--header);
-  left: 0;
-  width: min(100%, 440px);
-  padding: 22px 28px 18px var(--margin);
-  background: var(--bg);
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 24px 20px 24px var(--margin);
 }
 .names {
   display: grid;
@@ -39,17 +45,15 @@
   color: var(--fg-2);
 }
 .lens {
-  margin-top: 18px;
-}
-.lens span:nth-child(even) {
-  display: inline-block;
-  min-width: 8ch;
+  align-self: end;
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+  margin-bottom: 24px;
 }
 .nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
 }
 .nav button {
   color: var(--fg-3);
@@ -61,4 +65,33 @@
 }
 .nav button[aria-current='true'] {
   color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .frame {
+    grid-column: 1;
+    grid-row: 2;
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .title {
+    grid-template-rows: auto;
+    gap: 12px;
+    padding: 14px var(--margin);
+  }
+  .lens {
+    grid-template-columns: repeat(2, auto 7ch);
+    justify-content: start;
+    gap: 0 10px;
+    margin: 0;
+  }
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
 }

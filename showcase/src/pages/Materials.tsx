@@ -11,6 +11,7 @@ import { TextScene } from '../webgl/TextScene'
 import type { ImageMaterial } from '../webgl/ImageMaterial'
 import type { ImageSettings } from '../webgl/ImagePlane'
 import type { ImageId } from '../data/images'
+import { Paper } from './materials/Paper'
 import { chapterByPath } from '../data/chapters'
 import c from '../components/chapter/Chapter.module.css'
 import s from './Materials.module.css'
@@ -21,6 +22,7 @@ export function MaterialsPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Paper />
       <TextureSection />
       <SpecimenSection />
       <ParallaxSection />

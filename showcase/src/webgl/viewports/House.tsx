@@ -39,8 +39,8 @@ type View = {
 }
 
 export const views: View[] = [
-  { at: 0, target: [0.4, 4.9, 0], azimuth: 0, elevation: 0, fov: 1, w: 12, h: 12.4, lit: 0 },
-  { at: 0.1, target: [0.4, 4.9, 0], azimuth: 0, elevation: 0, fov: 1, w: 12, h: 12.4, lit: 0 },
+  { at: 0, target: [0.75, 4.9, 0], azimuth: 0, elevation: 0, fov: 1, w: 17.6, h: 12.4, lit: 0 },
+  { at: 0.1, target: [0.75, 4.9, 0], azimuth: 0, elevation: 0, fov: 1, w: 17.6, h: 12.4, lit: 0 },
   { at: 0.3, target: [0, 1.6, -7], azimuth: 34, elevation: 31, fov: 1, w: 27, h: 26, lit: 0.8 },
   { at: 0.4, target: [0, 1.6, -7], azimuth: 44, elevation: 33, fov: 1, w: 27, h: 26, lit: 0.8 },
   { at: 0.56, target: [0.2, 3.2, -4], azimuth: 24, elevation: 7, fov: 58, w: 13, h: 12, lit: 1 },

@@ -8,8 +8,9 @@ import { Section } from '../components/chapter/Section'
 import { Figure } from '../components/Figure'
 import { Segmented } from '../components/demo/Segmented'
 import { useScrollTick } from '../components/demo/useScrollTick'
-import { SequenceScene, stickyProgress } from '../webgl/SequenceScene'
-import { images, small, type ImageId } from '../data/images'
+import { Billboard, stickyProgress, turnAt } from '../webgl/Billboard'
+import { images, large, small, type ImageId } from '../data/images'
+import { isSmall } from '../hooks/device'
 import { chapterByPath } from '../data/chapters'
 import { easeInOutExpo } from '../canvas/tween'
 import c from '../components/chapter/Chapter.module.css'
@@ -148,8 +149,8 @@ function ScrollToSection() {
         <div className={`${c.demo} grid`}>
           <div className={s.scrollTo}>
             <div className={`${c.controls} t-label`}>
-              <button className={c.control} onClick={go('#sticky', "scrollTo('#sticky')")}>
-                scrollTo('#sticky')
+              <button className={c.control} onClick={go('#billboard', "scrollTo('#billboard')")}>
+                scrollTo('#billboard')
               </button>
               <button className={c.control} onClick={go('#marquee', "scrollTo('#marquee')")}>
                 scrollTo('#marquee')
@@ -182,7 +183,7 @@ function ScrollToSection() {
 
 /* 04.3 StickyScrollScene ----------------------------------------------------------------------------------------- */
 
-const sequence: ImageId[] = ['pine-mist', 'island-fog', 'blacksand-fog']
+const sequence: ImageId[] = ['arch-lines', 'seashore-gray', 'concrete-shadows']
 
 function StickySection() {
   const area = useRef<HTMLDivElement>(null)
@@ -198,12 +199,12 @@ function StickySection() {
     const t = stickyProgress(scrollState.viewport, rect.height, window.innerHeight)
     if (out.current) out.current.textContent = t.toFixed(3)
     if (bar.current) bar.current.style.setProperty('--v', String(t))
-    if (count.current) count.current.textContent = String(t < 0.32 ? 1 : t < 0.68 ? 2 : 3)
+    if (count.current) count.current.textContent = String(Math.round(turnAt(t)) + 1)
   })
 
   return (
     <Section
-      id="sticky"
+      id="billboard"
       index="04.3"
       title="Hold still, keep scrolling"
       api={['<StickyScrollScene>', 'position: sticky', 'powerups']}
@@ -215,7 +216,7 @@ function StickySection() {
                 key={id}
                 ref={imgs[i]}
                 className={`${s.seqImg} ${styles.hiddenWhenSmooth}`}
-                src={small(id)}
+                src={isSmall ? small(id) : large(id)}
                 alt={images[id].alt}
                 crossOrigin="anonymous"
               />
@@ -238,7 +239,7 @@ function StickySection() {
           </div>
           {hasSmoothScrollbar && (
             <UseCanvas>
-              <SequenceScene track={sticky as RefObject<HTMLElement>} imgs={imgs as RefObject<HTMLImageElement>[]} />
+              <Billboard track={sticky as RefObject<HTMLElement>} imgs={imgs as RefObject<HTMLImageElement>[]} />
             </UseCanvas>
           )}
         </div>
@@ -246,8 +247,8 @@ function StickySection() {
     >
       <p>
         A <code>position: sticky</code> element inside a tall area. StickyScrollScene tracks the area and holds the mesh
-        where the element sticks. Its children get the scroll state of the whole area: three photos close over each
-        other in blinds.
+        where the element sticks. Its children get the scroll state of the whole area. Here that turns a billboard with a
+        photo on each side of its prisms, in one draw call.
       </p>
     </Section>
   )
