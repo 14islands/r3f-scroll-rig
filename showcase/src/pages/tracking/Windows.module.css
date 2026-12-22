@@ -1,0 +1,44 @@
+.wall {
+  position: relative;
+  margin-top: 24vh;
+  height: 300vh;
+}
+.text {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+}
+.text h2 {
+  max-width: 9ch;
+}
+.text p {
+  max-width: 34ch;
+  margin-top: 24px;
+}
+.first {
+  top: 26vh;
+}
+.window {
+  position: absolute;
+}
+.window > span {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+.window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 800px) {
+  .wall {
+    height: 260vh;
+  }
+  .first {
+    top: 0;
+  }
+}

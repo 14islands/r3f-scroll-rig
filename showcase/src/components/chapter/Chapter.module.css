@@ -1,61 +1,22 @@
 /* ----------------------------------------------------------------------------
-   Chapter hero
+   Chapter opening, on a WordStage
 ---------------------------------------------------------------------------- */
 
-.hero {
-  padding-top: calc(var(--header) + 9vh);
-  row-gap: 0;
-  align-items: start;
+.kicker {
+  grid-column: 1 / span 5;
 }
-.heroKicker {
-  grid-column: 1 / span 4;
-  grid-row: 1;
+.summary {
+  grid-column: 1 / span 5;
+  margin-top: 22px;
+  max-width: 24ch;
 }
-.heroTitle {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin: 4vh 0 7vh -0.06em;
-}
-.heroText {
-  grid-column: 1 / span 4;
-  grid-row: 3;
-  display: grid;
-  gap: 40px;
-  padding-right: 2vw;
-}
-.features {
-  display: grid;
-  border-top: 1px solid var(--rule);
-}
-.features li {
-  display: grid;
-  grid-template-columns: 4ch 1fr;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rule);
-  opacity: 0;
-  transform: translateX(-12px);
-  transition:
-    opacity 0.8s var(--ease-out),
-    transform 1s var(--ease-out);
-  transition-delay: calc(var(--i) * 60ms + 500ms);
-}
-:global(.page-enter-active) .features li,
-:global(.page-enter-done) .features li,
-:global(.page-appear-active) .features li,
-:global(.page-appear-done) .features li {
-  opacity: 1;
-  transform: none;
-}
+/* the word stands in front of the lower edge of the photo */
 .heroImage {
-  grid-column: 5 / -1;
-  grid-row: 3;
-}
-.caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  padding-top: 10px;
-  color: var(--fg-2);
+  position: absolute;
+  top: 0;
+  right: var(--margin);
+  width: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) / 12 * 6 + 5 * var(--gutter));
+  height: 58svh;
 }
 
 /* ----------------------------------------------------------------------------
@@ -243,9 +204,8 @@
 }
 
 @media (max-width: 800px) {
-  .heroKicker,
-  .heroText,
-  .heroImage,
+  .kicker,
+  .summary,
   .index,
   .sectionTitle,
   .sectionText,
@@ -253,12 +213,14 @@
   .nextLink {
     grid-column: 1 / -1;
   }
-  .heroImage {
-    grid-row: auto;
-    margin-top: 6vh;
+  .summary {
+    margin-top: 12px;
   }
-  .heroText {
-    grid-row: auto;
+  .heroImage {
+    top: 130px;
+    left: var(--margin);
+    width: auto;
+    height: calc(100svh - var(--header) - 24px - 130px - var(--hud) - 60px);
   }
   .sectionTitle,
   .sectionText {

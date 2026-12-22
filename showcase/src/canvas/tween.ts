@@ -11,7 +11,7 @@ export const easeInOutExpo = (t: number) =>
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
 
-type Options = { duration?: number; delay?: number; ease?: (t: number) => number; onComplete?: () => void }
+type Options = { duration?: number; delay?: number; ease?: (t: number) => number; onUpdate?: () => void; onComplete?: () => void }
 type Tween = Required<Options> & { target: any; key: string; from: number; to: number; start: number }
 
 const active = new Set<Tween>()
@@ -28,6 +28,7 @@ export function tween(target: any, key: string, to: number, options: Options = {
     duration: options.duration ?? 1,
     delay: options.delay ?? 0,
     ease: options.ease ?? easeOutExpo,
+    onUpdate: options.onUpdate ?? (() => {}),
     onComplete: options.onComplete ?? (() => {}),
   })
   // may be called outside of the canvas: kick the frameloop
@@ -50,9 +51,11 @@ export function TweenTicker() {
       if (p >= 1) {
         t.target[t.key] = t.to
         active.delete(t)
+        t.onUpdate()
         t.onComplete()
       } else {
         t.target[t.key] = t.from + (t.to - t.from) * t.ease(p)
+        t.onUpdate()
       }
     }
     if (active.size) state.invalidate()

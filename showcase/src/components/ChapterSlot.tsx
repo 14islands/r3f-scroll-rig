@@ -1,17 +1,18 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useScrollRig, styles } from '@14islands/r3f-scroll-rig'
 import { usePageTransition } from '@14islands/react-page-transitions'
 
 import { aspect, images, small, srcSet } from '../data/images'
 import type { Chapter } from '../data/chapters'
 import { ChapterImageScene, type ChapterRole } from '../webgl/ChapterImage'
+import { StageContext } from './Stage'
 import s from './Figure.module.css'
 
 type Props = {
   chapter: Chapter
   role: ChapterRole
   hovered?: boolean
-  ratio?: number
+  ratio?: number | null // null: sized by the class name
   sizes?: string
   className?: string
   style?: CSSProperties
@@ -30,13 +31,14 @@ export function ChapterSlot({ chapter, role, hovered, ratio, sizes = '50vw', cla
   const el = useRef<HTMLDivElement>(null)
   const { hasSmoothScrollbar } = useScrollRig()
   const { transitionState, data } = usePageTransition()
+  const pinnedTo = useContext(StageContext)
   const info = images[chapter.image]
 
   return (
     <div
       ref={el}
       className={[s.frame, className].filter(Boolean).join(' ')}
-      style={{ aspectRatio: String(ratio ?? aspect(chapter.image)), ...style }}
+      style={{ aspectRatio: ratio === null ? undefined : String(ratio ?? aspect(chapter.image)), ...style }}
       data-proxy={`UseCanvas id="chapter:${chapter.path}" · ${role}`}
     >
       <img
@@ -54,6 +56,7 @@ export function ChapterSlot({ chapter, role, hovered, ratio, sizes = '50vw', cla
         <ChapterImageScene
           chapter={chapter}
           track={el}
+          pinnedTo={pinnedTo}
           role={role}
           hovered={hovered}
           transitionState={transitionState}

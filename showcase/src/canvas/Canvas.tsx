@@ -11,6 +11,8 @@ import { ChapterImageScene } from '../webgl/ChapterImage'
 import { chapters } from '../data/chapters'
 import { large, type ImageId } from '../data/images'
 import sizes from '../data/sizes.json'
+import { useUI } from '../hooks/useUI'
+import { dpr, isTouch, overscan } from '../hooks/device'
 
 const params = new URLSearchParams(window.location.search)
 
@@ -30,7 +32,7 @@ export const deferredImages: ImageId[] = [
   'pine-aerial',
   'seashore-gray',
   'concrete-shadows',
-  'island-fog',
+  'blacksand-fog',
   'pine-dark',
   'water-mountains',
   'concrete-diagonal',
@@ -50,7 +52,7 @@ export const manifest: AssetEntry[] = [
 ]
 
 /**
- * One canvas for the whole site, fixed behind the DOM.
+ * One canvas for the whole site, behind the DOM.
  *
  * - `globalRender={false}`: <Post> renders the global scene through an EffectComposer instead of the rig.
  * - `frameloop="demand"`: nothing draws while nothing moves. Every animation asks for its frames (see tween.ts).
@@ -61,14 +63,21 @@ export const manifest: AssetEntry[] = [
  *   `failIfMajorPerformanceCaveat` turns away.
  */
 export function Canvas({ eventSource, onError }: { eventSource: RefObject<HTMLElement | null>; onError?: () => void }) {
+  // Touch: the browser scrolls the page without waiting for us. A canvas that scrolls with the page stays on its
+  // elements. It goes back to fixed while a pinned stage or a page transition holds the screen still.
+  const pinned = useUI((s) => s.pinned)
+  const touch = { scrollWithPage: isTouch && !pinned, overscan } // typed from the next release
+
   return (
     <GlobalCanvas
+      {...(touch as object)}
       globalRender={false}
       frameloop="demand"
       flat
+      shadows="percentage"
       scaleMultiplier={0.01}
       camera={{ fov: 22 }}
-      dpr={[1, 2]}
+      dpr={dpr}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',

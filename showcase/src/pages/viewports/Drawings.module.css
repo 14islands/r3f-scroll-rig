@@ -1,0 +1,64 @@
+.stage {
+  height: 100svh;
+}
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* the model passes underneath: the text keeps its own ground, flush with the header */
+.title {
+  position: absolute;
+  top: var(--header);
+  left: 0;
+  width: min(100%, 440px);
+  padding: 22px 28px 18px var(--margin);
+  background: var(--bg);
+}
+.names {
+  display: grid;
+}
+.names > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(0.3em);
+  transition:
+    opacity 0.35s,
+    transform 0.6s var(--ease-out);
+}
+.names[data-now='0'] > :nth-child(1),
+.names[data-now='1'] > :nth-child(2),
+.names[data-now='2'] > :nth-child(3),
+.names[data-now='3'] > :nth-child(4) {
+  opacity: 1;
+  transform: none;
+}
+.names p {
+  margin-top: 10px;
+  color: var(--fg-2);
+}
+.lens {
+  margin-top: 18px;
+}
+.lens span:nth-child(even) {
+  display: inline-block;
+  min-width: 8ch;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+.nav button {
+  color: var(--fg-3);
+  text-transform: inherit;
+  transition: color 0.3s;
+}
+.nav button:hover {
+  color: var(--fg);
+}
+.nav button[aria-current='true'] {
+  color: var(--accent);
+}

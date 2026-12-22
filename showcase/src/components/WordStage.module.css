@@ -1,0 +1,38 @@
+/* The opening of every page: one screen, the word along the bottom edge */
+.top {
+  opacity: var(--quiet, 1);
+  position: absolute;
+  inset: calc(var(--header) + 24px) 0 auto;
+  align-items: start;
+}
+/* the loader prints the word in exactly this place: keep it independent of everything else on the page */
+.place {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  bottom: calc(var(--hud) + 22px);
+  --max: 68svh;
+}
+.captions {
+  opacity: var(--quiet, 1);
+  position: absolute;
+  left: 0.2em;
+  bottom: calc(100% + 16px);
+  display: grid;
+  white-space: nowrap;
+}
+.captions > span {
+  grid-area: 1 / 1;
+}
+.captions > span:first-child {
+  opacity: clamp(0, 1 - (var(--p, 0) - 0.12) * 9, 1);
+}
+.captions > span:last-child {
+  opacity: clamp(0, (var(--p, 0) - 0.6) * 9, 1);
+}
+
+@media (max-width: 800px) {
+  .place {
+    bottom: calc(var(--hud) + 18px);
+  }
+}

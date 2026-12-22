@@ -7,6 +7,7 @@ import { Section } from '../components/chapter/Section'
 import { Segmented } from '../components/demo/Segmented'
 import { ViewportFrame } from '../webgl/viewports/ViewportFrame'
 import { BlocksScene, PebbleScene, RingScene, VaseScene } from '../webgl/viewports/scenes'
+import { Drawings } from './viewports/Drawings'
 import { chapterByPath } from '../data/chapters'
 import c from '../components/chapter/Chapter.module.css'
 import s from './Viewports.module.css'
@@ -17,6 +18,7 @@ export function ViewportsPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Drawings />
       <OwnSceneSection />
       <CameraSection />
       <PointerSection />

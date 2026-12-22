@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { invalidate, useFrame, type ThreeEvent } from '@react-three/fiber'
 import { MathUtils, type Mesh, type Texture } from 'three'
 import type { ScrollState } from '@14islands/r3f-scroll-rig'
 
@@ -69,6 +69,7 @@ export function ImagePlane({
     u.uMap.value = texture
     const image = texture.image as { width: number; height: number }
     u.uImage.value.set(image.width, image.height)
+    invalidate()
   }, [texture])
 
   useLayoutEffect(() => {
@@ -81,6 +82,8 @@ export function ImagePlane({
     u.uRevealMode.value = revealMode === 'dissolve' ? 1 : 0
     u.uSlats.value = slats
     if (revealOn === 'none') u.uReveal.value = 1
+    // a uniform is no React Three Fiber prop: nobody else knows that the picture changed
+    invalidate()
   }, [parallax, zoom, bend, split, grade, ripple, revealMode, slats, revealOn])
 
   useEffect(() => {
@@ -112,9 +115,18 @@ export function ImagePlane({
 
   const pointer = ripple
     ? {
-        onPointerMove: (e: ThreeEvent<PointerEvent>) => e.uv && u.uMouse.value.copy(e.uv),
-        onPointerOver: () => (hover.target = 1),
-        onPointerOut: () => (hover.target = 0),
+        onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+          if (e.uv) u.uMouse.value.copy(e.uv)
+          invalidate()
+        },
+        onPointerOver: () => {
+          hover.target = 1
+          invalidate()
+        },
+        onPointerOut: () => {
+          hover.target = 0
+          invalidate()
+        },
       }
     : {}
 

@@ -11,6 +11,7 @@
   --line: rgba(20, 20, 19, 0.14);
   --line-strong: rgba(20, 20, 19, 0.32);
   --accent: #e4462c;
+  --red: #e4462c;
 
   --bg: var(--paper);
   --fg: var(--ink);
@@ -26,6 +27,7 @@
   --margin: clamp(16px, 2.6vw, 44px);
   --gutter: clamp(12px, 1.4vw, 24px);
   --header: 64px;
+  --hud: 40px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -41,14 +43,23 @@
   --t-label: 11px;
 }
 
-/* dark chapters: the body class follows the route, the canvas clear color follows it in WebGL */
-.theme-dark {
+/* the theme follows the route: here for the DOM, in canvas/stage.ts for the background the canvas paints */
+[data-theme='dark'] {
   --bg: var(--ink);
   --fg: var(--paper);
   --fg-2: #b7b4ad;
   --fg-3: #75736e;
   --rule: rgba(237, 235, 230, 0.14);
   --rule-strong: rgba(237, 235, 230, 0.32);
+}
+[data-theme='red'] {
+  --bg: #e4462c;
+  --fg: var(--ink);
+  --fg-2: #35120b;
+  --fg-3: #7c2414;
+  --rule: rgba(20, 20, 19, 0.2);
+  --rule-strong: rgba(20, 20, 19, 0.45);
+  --accent: var(--paper);
 }
 
 *,
@@ -58,6 +69,8 @@
 }
 
 html {
+  /* the page is empty behind the loader: keep the scrollbar's width so nothing shifts when it leaves */
+  overflow-y: scroll;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -284,10 +297,12 @@ code {
   outline-offset: -1px;
   transition: outline-color 0.4s;
 }
-.show-proxies [data-proxy]::after {
+.show-proxies [data-proxy]::after,
+[data-guide='always']::after {
   outline-color: var(--accent);
 }
-.show-proxies [data-proxy]::before {
+.show-proxies [data-proxy]::before,
+[data-guide='always']::before {
   content: attr(data-proxy);
   position: absolute;
   z-index: 2;
