@@ -34,6 +34,7 @@
   row-gap: 32px;
 }
 .waterfall {
+  overflow-x: clip;
   --label: 22ch;
   grid-column: 1 / -1;
   position: relative;

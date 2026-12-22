@@ -12,6 +12,7 @@ import { Billboard, stickyProgress, turnAt } from '../webgl/Billboard'
 import { images, large, small, type ImageId } from '../data/images'
 import { isSmall } from '../hooks/device'
 import { chapterByPath } from '../data/chapters'
+import { motion } from '../canvas/motion'
 import { easeInOutExpo } from '../canvas/tween'
 import c from '../components/chapter/Chapter.module.css'
 import s from './Motion.module.css'
@@ -21,7 +22,8 @@ const chapter = chapterByPath('/motion')!
 export function MotionPage() {
   return (
     <Page>
-      <ChapterHero chapter={chapter} />
+      {/* the word leans into the scroll */}
+      <ChapterHero chapter={chapter} onFrame={(word) => (word.spin = motion.norm * 0.7)} />
       <InstrumentSection />
       <ScrollToSection />
       <StickySection />

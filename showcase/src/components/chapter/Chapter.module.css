@@ -51,6 +51,7 @@
 .sectionText {
   grid-column: 9 / span 4;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .sectionText p + p {
@@ -63,6 +64,9 @@
   text-transform: none;
 }
 .api code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-size: 11px;
   color: var(--fg);
 }
@@ -73,49 +77,39 @@
 
 .next {
   position: relative;
-  padding-top: 26vh;
-  padding-bottom: 18vh;
-  align-items: start;
+  margin-top: 30vh;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
 }
 .next::before {
   content: '';
   position: absolute;
-  top: calc(26vh - 18px);
+  top: 0;
   left: var(--margin);
   right: var(--margin);
   height: 1px;
   background: var(--rule-strong);
 }
-.nextLabel {
-  grid-column: 1 / span 2;
-}
 .nextLink {
-  grid-column: 3 / -1;
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  row-gap: 18px;
+  position: absolute;
+  inset: 0;
 }
-.nextTitle {
-  grid-column: 1 / span 10;
-  display: block;
+/* the same place as in the opening of the next page (.top in WordStage.module.css) */
+.nextLink .heroImage {
+  top: calc(var(--header) + 24px);
 }
-.nextKicker {
-  grid-column: 1 / span 4;
-}
-.nextImage {
-  grid-column: 5 / span 6;
-  margin-top: 4vh;
+.nextLabel {
+  position: absolute;
+  inset: calc(var(--header) + 24px) 0 auto;
 }
 .arrow {
   display: inline-block;
-  font-weight: 300;
   color: var(--accent);
   transition: transform 0.8s var(--ease-out);
 }
-.nextLink:hover .arrow,
-.nextTitle:hover .arrow {
-  transform: translateX(0.25em);
+.nextLink:hover .arrow {
+  transform: translateX(0.6em);
 }
 
 /* ----------------------------------------------------------------------------
@@ -208,25 +202,26 @@
   .summary,
   .index,
   .sectionTitle,
-  .sectionText,
-  .nextLabel,
-  .nextLink {
+  .sectionText {
     grid-column: 1 / -1;
   }
   .summary {
     margin-top: 12px;
+    font-size: 19px;
+    max-width: 30ch;
   }
   .heroImage {
-    top: 130px;
+    --above: 156px;
+    top: var(--above);
     left: var(--margin);
     width: auto;
-    height: calc(100svh - var(--header) - 24px - 130px - var(--hud) - 60px);
+    height: calc(100svh - var(--header) - 24px - var(--above) - var(--hud) - 60px);
+  }
+  .nextLink .heroImage {
+    top: calc(var(--header) + 24px + var(--above));
   }
   .sectionTitle,
   .sectionText {
     margin-top: 16px;
-  }
-  .nextImage {
-    grid-column: 1 / -1;
   }
 }

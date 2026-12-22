@@ -8,11 +8,12 @@
   align-items: center;
   color: var(--fg);
   font-size: 10px;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 99.5%, transparent); /* see Header.module.css */
   pointer-events: none;
   transition:
     color 0.6s var(--ease-in-out),
-    background-color 0.6s var(--ease-in-out);
+    background-color 0.6s var(--ease-in-out),
+    transform 0.9s var(--ease-out);
 }
 .hud::before {
   content: '';
@@ -22,6 +23,9 @@
   top: 0;
   height: 1px;
   background: var(--rule);
+}
+.hud[data-hidden='true'] {
+  transform: translateY(100%);
 }
 .hud > div {
   display: flex;

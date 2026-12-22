@@ -118,6 +118,10 @@
 }
 
 @media (max-width: 800px) {
+  .marginBox {
+    left: -8px;
+    right: -8px;
+  }
   .tall,
   .stickyCol,
   .toolbarControls,

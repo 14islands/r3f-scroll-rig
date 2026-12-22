@@ -27,8 +27,8 @@ export function Bytes() {
         <div className={`${s.head} grid`}>
           <h2 className={`${s.title} t-h2`}>Eighteen photos, drawn to scale.</h2>
           <p className={`${s.text} t-body`}>
-            The height of a bar is the weight of its file. Six are critical: the loader waited for them. The outlines
-            haven't been requested yet.
+            The height of a bar is the weight of its file. Six are critical: the loader waited for them.{' '}
+            {done ? 'The other twelve just arrived.' : "The outlines haven't been requested yet."}
           </p>
           <div className={`${s.action} t-label`}>
             <button

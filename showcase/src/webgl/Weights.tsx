@@ -79,11 +79,11 @@ class BoxMaterial extends ShaderMaterial {
               vec2 k = s > uImage ? vec2(1.0, uImage / s) : vec2(s / uImage, 1.0);
               col = texture2D(uMap, (vP.xy - 0.5) * k + 0.5).rgb;
             } else if (n.y > 0.5) {
-              col = uPaper;
+              col = mix(uPaper, uInk, 0.05);
             } else {
               // the side of a stack of paper
               float sheets = step(0.5, fract(vP.y * uSize.y / (uLine * 5.0)));
-              col = mix(uPaper, uInk, 0.18 + 0.1 * sheets);
+              col = mix(uPaper, uInk, 0.26 + 0.14 * sheets);
             }
             // the layer that's being printed
             col = mix(col, uAccent, step(uFill - uLine * 3.0 / uSize.y, vP.y) * step(uFill, 0.999));
