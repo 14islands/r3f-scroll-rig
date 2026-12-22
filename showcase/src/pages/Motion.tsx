@@ -208,7 +208,7 @@ function StickySection() {
     <Section
       id="billboard"
       index="04.3"
-      title="Hold still, keep scrolling"
+      title="Pinned while the page scrolls"
       api={['<StickyScrollScene>', 'position: sticky', 'powerups']}
       demo={
         <div ref={area} className={s.stickyArea}>
@@ -249,8 +249,8 @@ function StickySection() {
     >
       <p>
         A <code>position: sticky</code> element inside a tall area. StickyScrollScene tracks the area and holds the mesh
-        where the element sticks. Its children get the scroll state of the whole area. Here that turns a billboard with a
-        photo on each side of its prisms, in one draw call.
+        where the element sticks. Its children get the scroll state of the whole area. Here that turns a billboard with
+        a photo on each side of its prisms, in one draw call.
       </p>
     </Section>
   )
@@ -310,7 +310,7 @@ function MarqueeSection() {
                 parallax={0.06}
                 revealMode={i % 2 ? 'dissolve' : 'blinds'}
                 className={s.stripItem}
-                sizes="20vw"
+                sizes="(max-width: 800px) 50vw, 20vw"
                 label={`bend 0.22`}
               />
             ))}

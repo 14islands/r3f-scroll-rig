@@ -198,7 +198,11 @@ export function Papercut({
     const y = box.y * (1 - center)
 
     pivot.current.position.set(x, y, -depth * 0.5 * spread)
-    pivot.current.rotation.set(turn * 0.3 + eased.y * 0.05 * spread, -turn * (0.82 - portrait * 0.2) + eased.x * 0.08 * spread, 0)
+    pivot.current.rotation.set(
+      turn * 0.3 + eased.y * 0.05 * spread,
+      -turn * (0.82 - portrait * 0.2) + eased.x * 0.08 * spread,
+      0
+    )
     pivot.current.scale.setScalar(1 - turn * (0.3 + portrait * 0.18) + fly * 0.4)
     pile.current.position.z = depth * 0.5 * spread + fly * D * 1.02
 
@@ -221,7 +225,13 @@ export function Papercut({
     <group ref={pivot}>
       <group ref={pile}>
         {parts.map((part, i) => (
-          <mesh key={i} geometry={part.geometry} material={part.material} renderOrder={1 + i * 0.1} frustumCulled={false} />
+          <mesh
+            key={i}
+            geometry={part.geometry}
+            material={part.material}
+            renderOrder={1 + i * 0.1}
+            frustumCulled={false}
+          />
         ))}
       </group>
     </group>

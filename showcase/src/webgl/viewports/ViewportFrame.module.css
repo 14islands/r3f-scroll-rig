@@ -1,0 +1,6 @@
+.frame {
+  position: relative;
+  /* OrbitControls sets touch-action: none inline every time it connects, and then a finger on the frame can't scroll the
+     page. With pan-y a vertical drag scrolls and a horizontal one orbits. */
+  touch-action: pan-y !important;
+}

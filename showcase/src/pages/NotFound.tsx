@@ -7,7 +7,13 @@ import c from '../components/chapter/Chapter.module.css'
 export function NotFoundPage() {
   return (
     <Page>
-      <WordStage word={lostWord} title="Page not found" captions={['404', 'Keep going, it turns']} theme="light" printed>
+      <WordStage
+        word={lostWord}
+        title="Page not found"
+        captions={['404', 'Keep going, it turns']}
+        theme="light"
+        printed
+      >
         <p className={`${c.kicker} t-label`}>
           <span className="accent">404</span> <span>{window.location.pathname}</span>
         </p>

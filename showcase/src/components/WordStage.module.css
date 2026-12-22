@@ -35,4 +35,9 @@
   .place {
     bottom: calc(var(--hud) + 18px);
   }
+  /* over the photo here */
+  .captions > span {
+    padding: 4px 7px 3px;
+    background: var(--bg);
+  }
 }

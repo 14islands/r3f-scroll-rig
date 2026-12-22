@@ -76,7 +76,8 @@ function corners({ rows }: Glyph) {
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1]
     const b = rows[i]
-    const jump = a.length !== b.length || a.some((run, k) => Math.abs(run[0] - b[k][0]) + Math.abs(run[1] - b[k][1]) > JUMP)
+    const jump =
+      a.length !== b.length || a.some((run, k) => Math.abs(run[0] - b[k][0]) + Math.abs(run[1] - b[k][1]) > JUMP)
     if (jump) cuts.push(i / rows.length)
   }
   return cuts

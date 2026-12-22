@@ -133,7 +133,13 @@ class PinMaterial extends ShaderMaterial {
 const ease = MathUtils.smootherstep
 
 /** Thousands of pins in one draw call. From above they're the dots of a halftone print, from the side a landscape. */
-export function Pins({ stage, root, width, height, frame }: StageSceneProps & { frame: RefObject<HTMLElement | null> }) {
+export function Pins({
+  stage,
+  root,
+  width,
+  height,
+  frame,
+}: StageSceneProps & { frame: RefObject<HTMLElement | null> }) {
   const { scaleMultiplier: unit } = useScrollRig()
   const [a, b] = useLoader(TextureLoader, PRINTS.map(small))
   const geometry = useMemo(pins, [])
@@ -173,7 +179,8 @@ export function Pins({ stage, root, width, height, frame }: StageSceneProps & { 
     u.uPointer.value.x = MathUtils.damp(u.uPointer.value.x, press.x, 9, dt)
     u.uPointer.value.y = MathUtils.damp(u.uPointer.value.y, press.y, 9, dt)
     if (Math.abs(u.uPress.value - press.target * rise) > 0.004) state.invalidate()
-    if (press.target && Math.hypot(u.uPointer.value.x - press.x, u.uPointer.value.y - press.y) > 0.002) state.invalidate()
+    if (press.target && Math.hypot(u.uPointer.value.x - press.x, u.uPointer.value.y - press.y) > 0.002)
+      state.invalidate()
 
     // from the frame on the page to the middle of the screen, as large as fits, and back
     const fit = Math.min((width * 0.74) / (GRID.x / GRID.y), height * 0.84)

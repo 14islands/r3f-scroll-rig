@@ -96,4 +96,6 @@ export function WordStage({
 }
 
 /** Scroll progress of a stage to the turn of its word: a short rest on both sides */
-export const turnOf = (p: number, from = 0.08, to = 0.82) => easeInOutCubic(MathUtils.clamp((p - from) / (to - from), 0, 1)) * 0.35 + MathUtils.clamp((p - from) / (to - from), 0, 1) * 0.65
+export const turnOf = (p: number, from = 0.08, to = 0.82) =>
+  easeInOutCubic(MathUtils.clamp((p - from) / (to - from), 0, 1)) * 0.35 +
+  MathUtils.clamp((p - from) / (to - from), 0, 1) * 0.65

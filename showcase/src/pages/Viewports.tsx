@@ -10,6 +10,7 @@ import { BlocksScene, PebbleScene, RingScene, VaseScene } from '../webgl/viewpor
 import { Drawings } from './viewports/Drawings'
 import { chapterByPath } from '../data/chapters'
 import c from '../components/chapter/Chapter.module.css'
+import { isTouch } from '../hooks/device'
 import s from './Viewports.module.css'
 
 const chapter = chapterByPath('/viewports')!
@@ -121,7 +122,7 @@ function PointerSection() {
   return (
     <Section
       index="03.3"
-      title="Hover, click, drag"
+      title="Pointer events in a viewport"
       api={['eventSource', 'onPointerOver', '<OrbitControls>']}
       demo={
         <div className={`${c.demo} grid`}>
@@ -141,7 +142,7 @@ function PointerSection() {
             </span>
           </ViewportFrame>
           <p className={`${s.caption} t-label`}>
-            <span>Hover a pebble · click to mark it · drag to orbit</span>
+            <span>{isTouch ? 'Tap a pebble · drag sideways to orbit' : 'Click a pebble · drag to orbit'}</span>
             <span className="fg-3">Events reach the viewport through the frame element</span>
           </p>
         </div>

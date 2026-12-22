@@ -41,7 +41,7 @@ function ManifestSection() {
   return (
     <Section
       index="06.1"
-      title="A list, a signal, a number"
+      title="What the loader reads"
       api={['<PreloadAssets assets>', 'usePreloader()', 'loadDeferred()', 'useAsset(url)']}
       demo={
         <div className={`${c.demo} grid`}>
@@ -83,8 +83,10 @@ function ManifestSection() {
         sizes are in the manifest, so it's exact from the first frame). Loaded textures go to the GPU before{' '}
         <code>ready</code> turns true.
       </p>
-      <p>The chapter images are critical. With <code>deferred="manual"</code> the second group waits for{' '}
-        <code>loadDeferred()</code>, so it never competes with the first screen.</p>
+      <p>
+        The chapter images are critical. With <code>deferred="manual"</code> the second group waits for{' '}
+        <code>loadDeferred()</code>, so it never competes with the first screen.
+      </p>
     </Section>
   )
 }
@@ -149,7 +151,12 @@ function TimelineSection() {
             </div>
             <div className={s.events}>
               {events.map((e, i) => (
-                <span key={e.label} className={s.event} style={{ left: x(e.t), ['--i' as string]: i }}>
+                <span
+                  key={e.label}
+                  className={s.event}
+                  data-end={e.t / span > 0.6}
+                  style={{ left: x(e.t), ['--i' as string]: i }}
+                >
                   <span>
                     {e.label} {Math.round(e.t)}
                   </span>

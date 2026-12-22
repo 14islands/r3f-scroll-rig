@@ -194,7 +194,8 @@ function ChapterImage({
     u.uGrade.value = shown.grade
     u.uVelocity.value = motion.norm
     u.uOpacity.value = fade.value
-    if (import.meta.env.DEV) debug[chapter.path] = { ...shown, state: flight.state, reveal: u.uReveal.value, fade: fade.value }
+    if (import.meta.env.DEV)
+      debug[chapter.path] = { ...shown, state: flight.state, reveal: u.uReveal.value, fade: fade.value }
     requestRender()
   })
 

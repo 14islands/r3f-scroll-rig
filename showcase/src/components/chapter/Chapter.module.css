@@ -215,7 +215,7 @@
     top: var(--above);
     left: var(--margin);
     width: auto;
-    height: calc(100svh - var(--header) - 24px - var(--above) - var(--hud) - 60px);
+    height: calc(100svh - var(--header) - 24px - var(--above) - var(--hud) - 100px);
   }
   .nextLink .heroImage {
     top: calc(var(--header) + 24px + var(--above));

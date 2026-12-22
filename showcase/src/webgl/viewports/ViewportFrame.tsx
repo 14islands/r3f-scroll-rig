@@ -3,6 +3,7 @@ import { UseCanvas, ViewportScrollScene, useScrollRig } from '@14islands/r3f-scr
 import type { ViewportScrollSceneChildProps } from '@14islands/r3f-scroll-rig'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { VIEWPORT_PRIORITY } from '../../canvas/Post'
+import s from './ViewportFrame.module.css'
 
 export type ViewportContentProps = ViewportScrollSceneChildProps & { visible: boolean; [key: string]: any }
 
@@ -47,8 +48,8 @@ export function ViewportFrame({
   return (
     <div
       ref={el}
-      className={className}
-      style={{ position: 'relative', aspectRatio: String(ratio), touchAction: 'pan-y', ...style }}
+      className={[s.frame, className].filter(Boolean).join(' ')}
+      style={{ aspectRatio: String(ratio), ...style }}
       data-proxy={label ?? 'ViewportScrollScene'}
     >
       {children}

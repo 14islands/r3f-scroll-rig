@@ -9,10 +9,17 @@
 .thead,
 .trow {
   display: grid;
-  grid-template-columns: 1fr 9ch 8ch 8ch;
+  grid-template-columns: minmax(0, 1fr) 9ch 8ch 8ch;
   gap: 2ch;
   padding: 6px 0;
   border-bottom: 1px solid var(--rule);
+}
+/* file names */
+.trow > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .trow {
   text-transform: none;
@@ -102,6 +109,12 @@
   white-space: nowrap;
   background: var(--bg);
   padding-right: 4px;
+}
+/* no room on the right */
+.event[data-end='true'] > span {
+  left: auto;
+  right: 6px;
+  padding: 0 0 0 4px;
 }
 .axisLabels {
   display: flex;

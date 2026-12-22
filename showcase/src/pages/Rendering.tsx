@@ -64,7 +64,7 @@ function DemandSection() {
   return (
     <Section
       index="05.1"
-      title="Idle means idle"
+      title="Drawn on request"
       api={['frameloop="demand"', 'invalidate()', 'requestRender()']}
       demo={
         <div className={`${s.demand} grid`}>

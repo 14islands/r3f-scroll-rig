@@ -38,7 +38,11 @@ export function Layers() {
   const sheet = useRef<HTMLDivElement>(null)
   const under = useRef<HTMLDivElement>(null)
   const steps = useRef<HTMLUListElement>(null)
-  const slots = { wide: useRef<HTMLDivElement>(null), tall: useRef<HTMLDivElement>(null), dot: useRef<HTMLDivElement>(null) }
+  const slots = {
+    wide: useRef<HTMLDivElement>(null),
+    tall: useRef<HTMLDivElement>(null),
+    dot: useRef<HTMLDivElement>(null),
+  }
   const imgs = { wide: useRef<HTMLImageElement>(null), tall: useRef<HTMLImageElement>(null) }
 
   return (
@@ -128,7 +132,12 @@ function LayersScene({ stage, root, width, height, sheet, under, slots, imgs }: 
   // from the corners of the boxes on the DOM layer to the corners of the meshes
   const lines = useMemo(() => {
     const points = Object.values(boxes).flatMap(({ x, y, w, h }) =>
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([i, j]) => {
+      [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ].flatMap(([i, j]) => {
         const corner = [x + (i * w) / 2, y + (j * h) / 2]
         return [...corner, 0, ...corner, 1]
       })

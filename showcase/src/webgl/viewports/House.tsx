@@ -107,9 +107,17 @@ const shade = new Color('#cfcabf')
 function model(front: Color, side: Color, top: Color, sun = paper) {
   const material = new MeshLambertMaterial()
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uLit: lit, uFront: { value: front }, uSide: { value: side }, uTop: { value: top }, uSun: { value: sun } })
-    shader.vertexShader = shader.vertexShader
-      .replace('void main() {', 'varying vec3 vFace;\nvoid main() {\n  vFace = normal;')
+    Object.assign(shader.uniforms, {
+      uLit: lit,
+      uFront: { value: front },
+      uSide: { value: side },
+      uTop: { value: top },
+      uSun: { value: sun },
+    })
+    shader.vertexShader = shader.vertexShader.replace(
+      'void main() {',
+      'varying vec3 vFace;\nvoid main() {\n  vFace = normal;'
+    )
     shader.fragmentShader = shader.fragmentShader
       .replace(
         'void main() {',
@@ -223,7 +231,13 @@ export function House({ stage, camera, lens, pointer }: Props) {
       <primitive object={sun} />
       <primitive object={sun.target} />
 
-      <mesh geometry={parts.box} material={parts.ground} position={[0, -0.25, -7.5]} scale={[20, 0.5, 26]} receiveShadow />
+      <mesh
+        geometry={parts.box}
+        material={parts.ground}
+        position={[0, -0.25, -7.5]}
+        scale={[20, 0.5, 26]}
+        receiveShadow
+      />
       {Array.from({ length: STEPS }, (_, i) => {
         const h = (i + 1) * 0.36
         return (
@@ -260,7 +274,12 @@ export function House({ stage, camera, lens, pointer }: Props) {
 export function HouseDrawing({ className }: { className?: string }) {
   const arch = (w: number, h: number) => `M${1.6 - w} 0V${-h}A${w} ${w} 0 0 1 ${1.6 + w} ${-h}V0Z`
   return (
-    <svg className={className} viewBox="-9 -10.1 19 11.4" role="img" aria-label="Elevation: stairs, a wall with an arch, five columns and a red sun">
+    <svg
+      className={className}
+      viewBox="-9 -10.1 19 11.4"
+      role="img"
+      aria-label="Elevation: stairs, a wall with an arch, five columns and a red sun"
+    >
       <circle cx={-4.1} cy={-6.6} r={1.75} fill="var(--red)" />
       <rect x={-10} y={0} width={20} height={0.5} fill="var(--paper)" />
       <path d={`M-1 0V-7.6H4.2V0Z ${arch(WALLS[0].w, WALLS[0].h)}`} fill="#cfcabf" fillRule="evenodd" />

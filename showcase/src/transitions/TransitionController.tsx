@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect } from 'react'
+import { invalidate } from '@react-three/fiber'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { useScrollbar } from '@14islands/r3f-scroll-rig'
 
-import { setBackground, stage, themes, transition, type Theme } from '../canvas/stage'
+import { onFrame, setBackground, stage, themes, transition, type Theme } from '../canvas/stage'
 import { tween, easeInOutExpo, easeInOutCubic } from '../canvas/tween'
 import { themeOf } from '../data/chapters'
 import { pin } from '../hooks/useUI'
@@ -17,6 +18,18 @@ function setTheme(theme: Theme) {
 }
 
 const current = { kind: 'curtain' as 'curtain' | 'hero', timer: 0 }
+
+/** The meshes of the old page leave the canvas a frame or two after its DOM is gone: keep them invisible until then */
+function fadeIn() {
+  if (stage.pageOpacity === 1) return
+  let drawn = 0
+  const stop = onFrame(() => {
+    if (++drawn < 3) return invalidate()
+    stop()
+    tween(stage, 'pageOpacity', 1, { duration: 0.3 })
+  })
+  invalidate()
+}
 
 /**
  * Drives the canvas half of every page transition from the transition state of the two pages.
@@ -89,7 +102,7 @@ export function TransitionController() {
       } else {
         setBackground(theme, 1.1)
       }
-      stage.pageOpacity = 1
+      fadeIn()
     }
     if (transitionStateTo === 'entered' || transitionStateTo === 'appeared') {
       __lenis?.start()

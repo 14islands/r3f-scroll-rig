@@ -7,7 +7,9 @@ import { WordStage } from '../WordStage'
 import { Lines } from './Lines'
 import s from './Chapter.module.css'
 
-type Props = { chapter: Chapter } & Partial<Pick<ComponentProps<typeof WordStage>, 'onProgress' | 'onFrame' | 'image' | 'length'>>
+type Props = { chapter: Chapter } & Partial<
+  Pick<ComponentProps<typeof WordStage>, 'onProgress' | 'onFrame' | 'image' | 'length'>
+>
 
 // the loader prints the word of the page the visit starts on
 let first = true

@@ -53,8 +53,8 @@ export function Windows() {
       <div className={`${s.text} ${s.first}`}>
         <h2 className="t-h1">Cut holes in the page.</h2>
         <p className="t-body">
-          {layout.length} divs, placed with CSS. A ScrollScene keeps an opening on each of them while the page moves. The
-          landscape behind is one photo that never does.
+          {layout.length} divs, placed with CSS. A ScrollScene keeps an opening on each of them while the page moves.
+          The landscape behind is one photo that never does.
         </p>
       </div>
       {layout.map((box, i) => (
