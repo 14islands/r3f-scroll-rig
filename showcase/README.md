@@ -87,8 +87,9 @@ until `compileScene()` is done, then turns the word to the front, where the page
 **Touch.** Browsers scroll on another thread, so a fixed canvas always trails the page by a frame or more.
 `scrollWithPage` on `GlobalCanvas` puts the canvas in the page: the browser moves both together, and each frame the rig
 moves the canvas back to the viewport and redraws. `overscan` draws a strip above and below the screen for the frames in
-between. Pinned stages and page transitions switch back to a fixed canvas (`pin()` in `useUI.ts`). Phones also get fewer
-slices, pins and prisms and a lower pixel ratio (`src/hooks/device.ts`).
+between. Pinned stages and page transitions hold the canvas still with `holdCanvas()` (`src/canvas/hold.ts`). The page has
+the same background color as the canvas, in case a flick outruns it. Phones also get fewer slices, pins and prisms and a
+lower pixel ratio (`src/hooks/device.ts`).
 
 ## Credits
 

@@ -16,7 +16,8 @@ import { invalidate } from '../canvas/invalidate'
 import { useScrollTick } from './demo/useScrollTick'
 import { StageCanvas, type StageSceneProps } from '../webgl/StageScene'
 import { transition } from '../canvas/stage'
-import { pin, useUI } from '../hooks/useUI'
+import { holdCanvas } from '../canvas/hold'
+import { useUI } from '../hooks/useUI'
 import s from './Stage.module.css'
 
 /** Read every frame by the scene and by the DOM overlay. Never triggers a render. */
@@ -67,8 +68,6 @@ export function Stage({ id, length, label, className, style, scene, onProgress, 
     stage.shown = 1 - Math.min(1, Math.abs(stage.top) / size.height)
     el.style.setProperty('--p', stage.p.toFixed(4))
     onProgress?.(stage.p, el)
-    // on touch the canvas scrolls with the page, except while a stage holds still (see Canvas.tsx)
-    pin(stage, stage.p > 0 && stage.p < 1)
   }
 
   useLayoutEffect(() => {
@@ -86,7 +85,12 @@ export function Stage({ id, length, label, className, style, scene, onProgress, 
     write()
     invalidate()
   }, [size, rect, inViewport])
-  useEffect(() => () => pin(stage, false), [])
+  // on touch the canvas scrolls with the page: hold it still while the stage does
+  useLayoutEffect(() => {
+    const travel = rect.height - size.height
+    holdCanvas(stage, size.height > 0 && travel > 1 && { start: rect.top, end: rect.top + travel })
+  }, [rect, size])
+  useEffect(() => () => holdCanvas(stage, false), [])
 
   return (
     <div ref={area} id={id} className={s.area} style={{ height: `${(enhanced ? length : 1) * 100}svh` }}>

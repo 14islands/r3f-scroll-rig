@@ -89,9 +89,9 @@ body {
     color 0.9s var(--ease-in-out);
 }
 
-/* With the WebGL canvas the page background is painted by the canvas (behind the DOM). */
+/* The canvas paints the same background over this one. This one shows where a fast flick outruns the canvas. */
 .js-has-global-canvas body {
-  background: transparent;
+  transition: color 0.9s var(--ease-in-out);
 }
 
 h1,

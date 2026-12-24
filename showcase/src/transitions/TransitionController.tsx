@@ -6,7 +6,7 @@ import { invalidate } from '../canvas/invalidate'
 import { onFrame, setBackground, stage, themes, transition, type Theme } from '../canvas/stage'
 import { tween, easeInOutExpo, easeInOutCubic } from '../canvas/tween'
 import { themeOf } from '../data/chapters'
-import { pin } from '../hooks/useUI'
+import { holdCanvas } from '../canvas/hold'
 import { navigation, savedScroll, useRoute } from '../router/router'
 
 // Durations shared with <PageTransitions timeout> in App.tsx
@@ -59,7 +59,7 @@ export function TransitionController() {
     if (transitionStateFrom !== 'exit') return
     __lenis?.stop()
     transition.active = true
-    pin('transition', true)
+    holdCanvas('transition', true)
     const next = themeOf(to ?? '/')
     window.clearTimeout(current.timer)
 
@@ -107,7 +107,7 @@ export function TransitionController() {
     if (transitionStateTo === 'entered' || transitionStateTo === 'appeared') {
       __lenis?.start()
       transition.active = false
-      pin('transition', false)
+      holdCanvas('transition', false)
     }
   }, [transitionStateTo])
 

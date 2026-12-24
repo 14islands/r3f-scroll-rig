@@ -11,7 +11,6 @@ import { ChapterImageScene } from '../webgl/ChapterImage'
 import { chapters } from '../data/chapters'
 import { large, type ImageId } from '../data/images'
 import sizes from '../data/sizes.json'
-import { useUI } from '../hooks/useUI'
 import { dpr, isTouch, overscan } from '../hooks/device'
 
 const params = new URLSearchParams(window.location.search)
@@ -64,9 +63,8 @@ export const manifest: AssetEntry[] = [
  */
 export function Canvas({ eventSource, onError }: { eventSource: RefObject<HTMLElement | null>; onError?: () => void }) {
   // Touch: the browser scrolls the page without waiting for us. A canvas that scrolls with the page stays on its
-  // elements. It goes back to fixed while a pinned stage or a page transition holds the screen still.
-  const pinned = useUI((s) => s.pinned)
-  const touch = { scrollWithPage: isTouch && !pinned, overscan } // typed from the next release
+  // elements. Pinned stages and page transitions hold it still, see hold.ts.
+  const touch = { scrollWithPage: isTouch, overscan } // typed from the next release
 
   return (
     <GlobalCanvas

@@ -167,13 +167,14 @@ function LayersScene({ stage, root, width, height, sheet, under, slots, imgs }: 
     plane.uniforms.uOpacity.value = tilt
     ball.uniforms.uDepth.value = tilt
 
-    const css = root.current!.style
+    if (!root.current || !sheet.current || !under.current) return // the scene outlives the page by a frame or two
+    const css = root.current.style
     css.setProperty('--tilt', tilt.toFixed(3))
     css.setProperty('--eye', `${camera.position.z / unit}px`)
     css.setProperty('--eye-y', `${viewport.height / 2 - stage.top}px`)
     const turn = `translate3d(0, ${-up}px, ${-back}px) rotateX(${x}deg) rotateZ(${z}deg)`
-    sheet.current!.style.transform = tilt ? `${turn} translateZ(${gap / 2}px)` : ''
-    under.current!.style.transform = tilt ? `${turn} translateZ(${-gap / 2}px)` : ''
+    sheet.current.style.transform = tilt ? `${turn} translateZ(${gap / 2}px)` : ''
+    under.current.style.transform = tilt ? `${turn} translateZ(${-gap / 2}px)` : ''
   })
 
   const { wide, tall, dot } = boxes
