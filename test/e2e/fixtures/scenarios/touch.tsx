@@ -3,10 +3,19 @@
 // how far they are apart. Tests read screenshots, not the drawing buffer: only the compositor knows where things are.
 //
 // URL params: page (scrollWithPage), overscan=N, frameMs=N, n=N
-// Controls: page
-import React, { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { ScrollScene, UseCanvas, ViewportScrollScene } from '@14islands/r3f-scroll-rig'
+//             sticky: starts with a sticky section, hold: with holdCanvas() for it
+// Controls: page, everywhere (holdCanvas(true))
+import React, { useEffect, useLayoutEffect, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import {
+  holdCanvas,
+  ScrollScene,
+  useCanvasStore,
+  useScrollRig,
+  UseCanvas,
+  useWindowSize,
+  ViewportScrollScene,
+} from '@14islands/r3f-scroll-rig'
 import { TestCanvas, BoxMesh, bool, num, rig, useControl } from '../harness'
 import { TestScrollbar } from './basic'
 
@@ -46,20 +55,57 @@ function Row({ i }: { i: number }) {
   )
 }
 
+// A screen that holds still for 1500px. Its mesh follows the scroll position the canvas is drawn for
+const STICKY = { start: 600, end: 2100 }
+function StickySection() {
+  useLayoutEffect(() => {
+    if (!bool('hold')) return
+    holdCanvas('sticky', STICKY)
+    return () => holdCanvas('sticky', false)
+  }, [])
+  return (
+    <>
+      <div style={{ height: STICKY.start }} />
+      <div style={{ height: `calc(100svh + ${STICKY.end - STICKY.start}px)` }}>
+        <div style={{ position: 'sticky', top: 0, height: '100svh' }}>
+          <div style={{ position: 'absolute', left: 40, top: 200, width: 120, height: 240, background: '#00ff00' }} />
+        </div>
+      </div>
+    </>
+  )
+}
+function StickyMesh() {
+  const mesh = useRef<any>(null!)
+  const size = useWindowSize()
+  const { requestRender } = useScrollRig()
+  const width = useThree((s) => s.size.width)
+  useFrame(() => {
+    const y = useCanvasStore.getState().scroll.y
+    const top = y < STICKY.start ? STICKY.start - y : Math.min(0, STICKY.end - y)
+    mesh.current.position.set(40 + 120 + 60 - width / 2, size.height / 2 - top - 200 - 120, 0)
+    requestRender()
+  })
+  return (
+    <group ref={mesh}>
+      <BoxMesh name="sticky" color="#ff0000" scale={[120, 240, 1] as any} />
+    </group>
+  )
+}
+
 export default function Touch() {
   const root = useRef<HTMLDivElement>(null!)
   const page = useControl('page', bool('page'))
+  const everywhere = useControl('everywhere', false)
+  useEffect(() => holdCanvas('everywhere', everywhere), [everywhere])
   return (
     <div ref={root}>
-      <TestCanvas
-        eventSource={root}
-        eventPrefix="client"
-        scrollWithPage={page}
-      >
+      <TestCanvas eventSource={root} eventPrefix="client" scrollWithPage={page}>
         {num('frameMs') ? <SlowFrames ms={num('frameMs')} /> : null}
+        {bool('sticky') ? <StickyMesh /> : null}
       </TestCanvas>
       <TestScrollbar />
       <div id="content" style={{ position: 'relative', zIndex: 1, paddingBottom: 200 }}>
+        {bool('sticky') ? <StickySection /> : null}
         {Array.from({ length: num('n', 24) }, (_, i) => (
           <Row key={i} i={i} />
         ))}

@@ -39,12 +39,14 @@ interface IGlobalCanvas extends Omit<Props, 'children'> {
   overscan?: number
 }
 
-// The clipping parent covers the whole page: a canvas at the end of the page can't make the page longer
+// The clipping parent covers the whole page: a canvas at the end of the page can't make the page longer.
+// `hidden` would turn it into a scroll container, and the canvas would stick to that instead of the window. Browsers
+// without `clip` (Safari 15) get it anyway: there the canvas moves with the page but isn't held in between frames.
 const CLIP_STYLE: CSSProperties = {
   position: 'absolute',
   inset: 0,
   minHeight: '100svh',
-  overflow: 'hidden',
+  overflow: typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('overflow', 'clip') ? 'hidden' : 'clip',
   pointerEvents: 'none',
 }
 
@@ -52,17 +54,24 @@ const CLIP_STYLE: CSSProperties = {
 // at the center of the viewport, so scenes don't need to know about it.
 function canvasStyle(style: CSSProperties = {}, scrollWithPage: boolean, overscan: number): CSSProperties {
   // use 100vh to avoid resize on iOS when url bar goes away
-  const { height = '100vh', top = 0, ...rest } = style
+  const { height = '100vh', top = 0, left = 0, right = 0, ...rest } = style
   const px = (value: string | number) => (typeof value === 'number' ? `${value}px` : value)
   return {
-    position: scrollWithPage ? 'absolute' : 'fixed',
+    position: scrollWithPage ? 'sticky' : 'fixed',
     top: overscan ? `calc(${px(top)} - ${px(height)} * ${overscan})` : top,
-    left: 0,
-    right: 0,
+    // the rail has them with `scrollWithPage`
+    ...(scrollWithPage ? {} : { left, right }),
     height: overscan ? `calc(${px(height)} * ${1 + 2 * overscan})` : height,
     ...rest,
   }
 }
+
+// The canvas is sticky inside of the rail. CanvasPosition sets its top and height.
+const railStyle = ({ left = 0, right = 0 }: CSSProperties = {}): CSSProperties => ({
+  position: 'absolute',
+  left,
+  right,
+})
 
 const GlobalCanvasImpl = ({
   children,
@@ -130,7 +139,7 @@ const GlobalCanvasImpl = ({
   }, [scrollWithPage])
 
   const clip = useRef<HTMLDivElement>(null)
-  const element = useCallback(() => clip.current?.firstElementChild as HTMLElement | null, [])
+  const element = useCallback(() => clip.current?.firstElementChild?.firstElementChild as HTMLElement | null, [])
 
   const As = as
 
@@ -174,10 +183,10 @@ const GlobalCanvasImpl = ({
     </As>
   )
 
-  // always the same parent: `scrollWithPage` can change while the canvas is mounted
+  // always the same parents: `scrollWithPage` can change while the canvas is mounted
   return (
     <div ref={clip} className="ScrollRig-canvasClip" style={scrollWithPage ? CLIP_STYLE : { display: 'contents' }}>
-      {canvas}
+      <div style={scrollWithPage ? railStyle(style) : { display: 'contents' }}>{canvas}</div>
     </div>
   )
 }

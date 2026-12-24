@@ -82,9 +82,29 @@ const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
 
 - A fast flick can move the canvas edge into view before the next frame. `overscan={0.25}` draws a quarter of the viewport height extra above and below. The canvas gets 50% more pixels to fill: lower `dpr` if you need to. Wheel scrolling doesn't need overscan.
 - The canvas needs the whole page as its containing block. The rig sets `position: relative` on `<body>` if it's `static`. A positioned element between the canvas and the body has to cover the whole page.
-- `position: sticky` and `position: fixed` elements are the opposite case: they stand still while the page moves, and so does a fixed canvas. Turn `scrollWithPage` off while such a scene fills the screen. It can change at any time without a jump or a resize.
+- `position: sticky` elements stop moving in the middle of a scroll. Tell the rig between which scroll positions with `holdCanvas()`, and the browser holds and releases the canvas in the same moment (see below).
+- Don't switch `scrollWithPage` on and off while the page scrolls: the browser rebuilds the canvas layer, which shows as a blink.
+- Give the page the same background color as the canvas. If a flick outruns the overscan, that's what shows.
 - `useThree().size` is the size of the canvas, overscan included. Use `useWindowSize()` for the size of the viewport.
 - For your own pointer handling, map to the canvas, not the window. The rig does this for `eventPrefix="client"`.
+
+`holdCanvas(owner, range)` holds the canvas still for a scene that belongs to a sticky element. `owner` is any unique value.
+
+```jsx
+import { holdCanvas } from '@14islands/r3f-scroll-rig'
+
+// `area` is the tall parent, `sticky` the element inside of it with `position: sticky; top: 0`
+useLayoutEffect(() => {
+  const start = area.current.getBoundingClientRect().top + window.scrollY
+  const end = start + area.current.offsetHeight - sticky.current.offsetHeight
+  holdCanvas(area, { start, end })
+  return () => holdCanvas(area, false)
+}, [size])
+```
+
+Set the range when the element is measured, before the page scrolls to it. With several ranges the closest one counts. `holdCanvas(owner, true)` holds the canvas everywhere, for instance during a page transition, and `false` lets go. Without `scrollWithPage` it does nothing.
+
+The canvas needs `overflow: clip` for this (Safari 16). Older browsers still scroll it with the page, but a held scene can shake.
 
 The alternative is Lenis' `syncTouch: true` (`<SmoothScrollbar config={{ syncTouch: true }} />`), which replaces native touch scrolling with a JavaScript imitation.
 

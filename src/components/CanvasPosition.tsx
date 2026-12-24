@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useCanvasStore } from '../store'
-import { config } from '../config'
+import { closestHold, onHoldChange, type HoldRange } from '../holdCanvas'
 
 interface ICanvasPosition {
   element: () => HTMLElement | null
@@ -19,14 +19,21 @@ interface ICanvasPosition {
  * before the main thread hears about it, so meshes on a fixed canvas trail behind their DOM elements. Here the canvas
  * is part of the page: after every frame it sits at the scroll position the frame was drawn for. Until the next frame
  * arrives, the compositor moves canvas and DOM together and the meshes stay on their elements.
+ *
+ * Sticky elements stop moving in the middle of a scroll, also without waiting for the main thread. So the canvas is
+ * sticky too, in a rail that starts and ends where the element does (`holdCanvas`): the compositor stops both at once.
+ * Only the rail and the transform ever change. Switching the canvas between `fixed` and `absolute` instead makes the
+ * browser rebuild its layer, which shows as a blink.
  */
 export const CanvasPosition = ({ element, scrollWithPage, overscan, eventPrefix }: ICanvasPosition) => {
   const size = useThree((s) => s.size)
   const get = useThree((s) => s.get)
   const setEvents = useThree((s) => s.setEvents)
+  const invalidate = useThree((s) => s.invalidate)
   const pageReflow = useCanvasStore((state) => state.pageReflow)
-  // where the clipping parent starts on the page (0, 0 unless the body has a margin)
-  const offset = useRef({ left: 0, top: 0 }).current
+  // left, top: where the clipping parent starts on the page (0, 0 unless the body has a margin)
+  // stickyTop, height: the canvas' own box. rail: the range the rail is set to
+  const layout = useRef({ left: 0, top: 0, stickyTop: 0, height: 0, rail: undefined as HoldRange | undefined }).current
 
   const place = () => {
     const el = element()
@@ -35,23 +42,40 @@ export const CanvasPosition = ({ element, scrollWithPage, overscan, eventPrefix 
     const { scroll, hasSmoothScrollbar } = useCanvasStore.getState()
     const y = hasSmoothScrollbar ? scroll.y : window.scrollY
     const x = hasSmoothScrollbar ? scroll.x : window.scrollX
-    el.style.transform = `translate3d(${x - offset.left}px, ${y - offset.top}px, 0)`
+
+    const range = closestHold(y)
+    if (range !== layout.rail) {
+      layout.rail = range
+      const rail = el.parentElement!
+      rail.style.top = `${range.start - layout.top + layout.stickyTop}px`
+      rail.style.height = `${range.end - range.start + layout.height}px`
+    }
+    // what's left after the browser moved the canvas along the rail
+    const held = Math.min(Math.max(y - range.start, 0), range.end - range.start)
+    el.style.transform = `translate3d(${x - layout.left}px, ${y - range.start - held}px, 0)`
   }
 
   useLayoutEffect(() => {
     const el = element()
     if (!el) return
+    const rail = el.parentElement!
     if (!scrollWithPage) {
-      el.style.transform = ''
+      el.style.transform = rail.style.top = rail.style.height = ''
       return
     }
-    const rect = el.parentElement!.getBoundingClientRect()
-    offset.top = rect.top + window.scrollY
-    offset.left = rect.left + window.scrollX
+    const rect = rail.parentElement!.getBoundingClientRect()
+    layout.top = rect.top + window.scrollY
+    layout.left = rect.left + window.scrollX
+    layout.stickyTop = parseFloat(getComputedStyle(el).top) || 0
+    layout.height = el.offsetHeight
+    layout.rail = undefined
     place()
   }, [scrollWithPage, size, pageReflow])
 
   useFrame(place)
+
+  // the rail moves in the next frame, together with the meshes
+  useEffect(() => (scrollWithPage ? onHoldChange(() => invalidate()) : undefined), [scrollWithPage, invalidate])
 
   // R3F maps client coordinates to a canvas that starts at the top of the window
   useEffect(() => {
