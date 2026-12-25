@@ -1,4 +1,4 @@
-import { Color, ShaderMaterial, Vector2, Vector3, type Texture } from 'three'
+import { Color, NoBlending, ShaderMaterial, Vector2, Vector3, type Texture } from 'three'
 import { palette } from '../canvas/stage'
 
 /**
@@ -7,6 +7,9 @@ import { palette } from '../canvas/stage'
  * For each pixel the shader follows the ray from the eye through the plane. If it meets one of the four inner sides
  * before the thickness of the wall ends, that side is drawn. If not, it flies on to the landscape, which is so far away
  * that only the direction of the ray counts. All openings look out on the same view, and it stands still while they move.
+ *
+ * With `uHole` the landscape is a hole in the canvas instead, and what's behind the canvas shows. It writes the final
+ * color and alpha itself (no blending): only the page background is ever behind an opening.
  */
 export class WindowMaterial extends ShaderMaterial {
   constructor() {
@@ -22,6 +25,8 @@ export class WindowMaterial extends ShaderMaterial {
         uOpen: { value: 0 }, // 0 shutters closed, 1 open
         uPaper: { value: new Color().copy(palette.paper) },
         uOpacity: { value: 1 },
+        uHole: { value: 0 },
+        uBackground: { value: new Color().copy(palette.paper) },
       },
       vertexShader: /* glsl */ `
         varying vec2 vLocal;
@@ -44,6 +49,8 @@ export class WindowMaterial extends ShaderMaterial {
         uniform float uOpen;
         uniform vec3 uPaper;
         uniform float uOpacity;
+        uniform float uHole;
+        uniform vec3 uBackground;
         varying vec2 vLocal;
         varying vec3 vWorld;
 
@@ -60,7 +67,8 @@ export class WindowMaterial extends ShaderMaterial {
           vec2 fit = ratio > uImage ? vec2(1.0, uImage / ratio) : vec2(ratio / uImage, 1.0);
           vec3 col = texture2D(uMap, (screen - 0.5) * fit * 0.94 + 0.5).rgb;
 
-          if (hit < back) {
+          bool wall = hit < back;
+          if (wall) {
             float depth = hit / back; // 0 at the face of the wall, 1 at its far edge
             bool vertical = t.x < t.y;
             // light falls in from outside, on the sill and one reveal
@@ -74,10 +82,16 @@ export class WindowMaterial extends ShaderMaterial {
           // opens from the sill up
           float shut = step(uOpen * 1.001, vLocal.y / uSize.y + 0.5);
           if (shut > 0.5) discard;
-          gl_FragColor = vec4(col, uOpacity);
+          if (uHole > 0.5 && !wall) {
+            // premultiplied. The power makes it linear again after the sRGB conversion at the end of the post processing
+            gl_FragColor = vec4(uBackground * pow(1.0 - uOpacity, 2.2), 1.0 - uOpacity);
+          } else {
+            gl_FragColor = vec4(mix(uBackground, col, uOpacity), 1.0);
+          }
           #include <colorspace_fragment>
         }`,
       transparent: true,
+      blending: NoBlending,
       depthWrite: false,
     })
   }

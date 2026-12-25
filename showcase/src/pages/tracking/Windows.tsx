@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { ScrollScene, UseCanvas, styles, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
+import { ScrollScene, UseCanvas, styles, useScrollRig, useTracker, useWindowSize } from '@14islands/r3f-scroll-rig'
 import type { ScrollState } from '@14islands/r3f-scroll-rig'
 import { MathUtils, SRGBColorSpace, TextureLoader } from 'three'
 
@@ -37,11 +38,19 @@ const layout = isSmall
       [58, 222, 39, 52],
     ]
 
+/**
+ * On touch the canvas travels with the page between two frames (see Canvas.tsx). That keeps the openings on their
+ * elements, but a landscape drawn into them would travel along and snap back in every frame. So there the canvas cuts
+ * holes, and the browser holds the photo still behind it.
+ */
+const cutHoles = isTouch && CSS.supports('overflow', 'clip')
+
 const eye = { x: 0, y: 0, tx: 0, ty: 0 }
 
 /** A wall of openings. Each is one element and one ScrollScene, and all of them look out on the same landscape. */
 export function Windows() {
   const wall = useRef<HTMLDivElement>(null)
+  const { hasSmoothScrollbar } = useScrollRig()
   useEffect(() => () => void Object.assign(eye, { x: 0, y: 0, tx: 0, ty: 0 }), [])
   const look = (e: React.PointerEvent) => {
     if (isTouch) return
@@ -61,7 +70,44 @@ export function Windows() {
       {layout.map((box, i) => (
         <Window key={i} box={box} index={i} />
       ))}
+      {cutHoles && hasSmoothScrollbar && <Landscape wall={wall as RefObject<HTMLElement>} />}
     </section>
+  )
+}
+
+// px. The lens effect moves the edges of the openings while the page scrolls: the photo is a little larger than them
+const LENS = 24
+
+/**
+ * The photo behind the canvas, only where the openings are: if a flick outruns the canvas, the page still looks right.
+ * It lives in the body, because everything on the page is above the canvas.
+ */
+function Landscape({ wall }: { wall: RefObject<HTMLElement> }) {
+  const { rect } = useTracker(wall)
+  if (!rect.width) return null
+  return createPortal(
+    <div className={s.behind} style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}>
+      {layout.map(([left, top, width, height], i) => {
+        const x = (left / 100) * rect.width - LENS
+        return (
+          <div
+            key={i}
+            className={s.hole}
+            style={{
+              left: x,
+              top: `calc(${top}vh - ${LENS}px)`,
+              width: (width / 100) * rect.width + LENS * 2,
+              height: `calc(${height}vh + ${LENS * 2}px)`,
+            }}
+          >
+            <div className={s.view} style={{ left: -rect.left - x }}>
+              <img src={url} alt="" crossOrigin="anonymous" />
+            </div>
+          </div>
+        )
+      })}
+    </div>,
+    document.body
   )
 }
 
@@ -131,6 +177,8 @@ function Opening({ scale, scrollState }: { scale: ArrayLike<number>; scrollState
     u.uWall.value = Math.min(w, h * 1.4) * 0.1
     u.uOpen.value = easeInOutCubic(MathUtils.clamp(scrollState.visibility * 1.6, 0, 1))
     u.uOpacity.value = stage.pageOpacity
+    u.uHole.value = cutHoles ? 1 : 0
+    u.uBackground.value.copy(stage.bg)
   })
 
   return (

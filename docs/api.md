@@ -84,6 +84,7 @@ const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
 - The canvas needs the whole page as its containing block. The rig sets `position: relative` on `<body>` if it's `static`. A positioned element between the canvas and the body has to cover the whole page.
 - `position: sticky` elements stop moving in the middle of a scroll. Tell the rig between which scroll positions with `holdCanvas()`, and the browser holds and releases the canvas in the same moment (see below).
 - Don't switch `scrollWithPage` on and off while the page scrolls: the browser rebuilds the canvas layer, which shows as a blink.
+- Anything that stands still on screen inside a scrolling section (a fixed background seen through moving openings) has the opposite problem: it's drawn into a canvas that moves, so it jumps in every frame. Let the browser hold it with `position: sticky` behind the canvas and cut transparent holes in the canvas.
 - Give the page the same background color as the canvas. If a flick outruns the overscan, that's what shows.
 - `useThree().size` is the size of the canvas, overscan included. Use `useWindowSize()` for the size of the viewport.
 - For your own pointer handling, map to the canvas, not the window. The rig does this for `eventPrefix="client"`.
