@@ -1,7 +1,7 @@
-export declare type AssetType = 'texture' | 'ktx2' | 'gltf' | 'file';
-export declare type AssetGroup = 'critical' | 'deferred';
-export declare type AssetStatus = 'queued' | 'loading' | 'loaded' | 'error';
-export declare type AssetState = {
+export type AssetType = 'texture' | 'ktx2' | 'gltf' | 'file';
+export type AssetGroup = 'critical' | 'deferred';
+export type AssetStatus = 'queued' | 'loading' | 'loaded' | 'error';
+export type AssetState = {
     url: string | string[];
     type: AssetType;
     group: AssetGroup;
@@ -11,11 +11,11 @@ export declare type AssetState = {
     data?: any;
     error?: string;
 };
-export declare type AssetError = {
+export type AssetError = {
     url: string | string[];
     message: string;
 };
-export declare type PreloaderState = {
+export type PreloaderState = {
     /** true once every critical asset has loaded (or failed) and its textures are on the GPU. Never goes back to false. */
     ready: boolean;
     /** 0..1 over the critical assets, weighted by bytes. Never decreases. Exactly 1 when `ready` turns true. */
@@ -32,7 +32,7 @@ export declare type PreloaderState = {
     };
     assets: Record<string, AssetState>;
 };
-export declare const usePreloader: import("zustand").UseBoundStore<PreloaderState, import("zustand").StoreApi<PreloaderState>>;
+export declare const usePreloader: import("zustand").UseBoundStore<import("zustand").StoreApi<PreloaderState>>;
 /** Store key of a manifest entry: the URL, or the URLs of an array entry joined in order */
 export declare const assetKey: (url: string | string[]) => string;
 /** Recompute the derived fields after `assets` changed. `ready` is set separately, after GPU warm-up. */

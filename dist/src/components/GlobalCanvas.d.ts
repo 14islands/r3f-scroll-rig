@@ -1,6 +1,7 @@
-import { ReactNode } from 'react';
-import { Props } from '@react-three/fiber';
-interface IGlobalCanvas extends Omit<Props, 'children'> {
+import React, { ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+type CanvasProps = React.ComponentProps<typeof Canvas>;
+interface IGlobalCanvas extends Omit<CanvasProps, 'children'> {
     children?: ReactNode | ((globalChildren: ReactNode) => ReactNode);
     as?: any;
     orthographic?: boolean;
@@ -11,6 +12,12 @@ interface IGlobalCanvas extends Omit<Props, 'children'> {
     globalRender?: boolean;
     globalPriority?: number;
     globalClearDepth?: boolean;
+    /**
+     * Makes the canvas part of the page, so meshes stay on their elements during native scrolling. "touch": on touch
+     * devices only, with an `overscan` of 0.25 unless it's set
+     */
+    scrollWithPage?: boolean | 'touch';
+    overscan?: number;
 }
-export declare const GlobalCanvas: ({ children, onError, ...props }: IGlobalCanvas) => JSX.Element;
+export declare const GlobalCanvas: ({ children, onError, ...props }: IGlobalCanvas) => React.JSX.Element;
 export {};

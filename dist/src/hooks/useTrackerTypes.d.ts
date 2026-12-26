@@ -1,12 +1,14 @@
-/// <reference path="../types/global.d.ts" />
+import type { MutableRefObject } from 'react';
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes';
 export interface ScrollState {
     inViewport: boolean;
     progress: number;
     visibility: number;
     viewport: number;
+    /** for `position: sticky` (StickyScrollScene, useStickyScene): 0 when the element sticks, 1 when it lets go */
+    pinned?: number;
 }
-export declare type Rect = {
+export type Rect = {
     top: number;
     bottom: number;
     left: number;
@@ -14,7 +16,7 @@ export declare type Rect = {
     width: number;
     height: number;
 };
-export declare type Bounds = Rect & {
+export type Bounds = Rect & {
     x: number;
     y: number;
     positiveYUpBottom: number;
@@ -38,7 +40,25 @@ export interface TrackerOptions {
     wrapper?: Window | HTMLDivElement;
     [key: string]: any;
 }
-export declare type UpdateCallback = {
+export interface StickySceneOptions {
+    /** hold a `scrollWithPage` canvas still while the element sticks. Default: true */
+    hold?: boolean;
+    /** track the whole viewport instead of the element */
+    fillViewport?: boolean;
+    rootMargin?: string;
+    threshold?: number;
+    wrapper?: TrackerOptions['wrapper'];
+}
+export interface StickyTracker extends Tracker {
+    scrollState: ScrollState & {
+        pinned: number;
+    };
+    /** the parent of the sticky element, which it travels through */
+    area: Tracker & {
+        track: MutableRefObject<HTMLElement>;
+    };
+}
+export type UpdateCallback = {
     onlyUpdateInViewport?: boolean;
     scroll?: ScrollData;
 };

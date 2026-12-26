@@ -1,6 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import { AssetGroup, AssetType } from './store';
-export declare type RecordedLoad = {
+export type RecordedLoad = {
     url: string;
     type: AssetType;
     /** ms since the page started (performance.now()) */
@@ -12,7 +12,7 @@ export declare type RecordedLoad = {
     /** bytes, from the Resource Timing API when the browser exposes them (same origin, or Timing-Allow-Origin) */
     size?: number;
 };
-export declare type AssetReport = {
+export type AssetReport = {
     /** every URL a three.js loader started, in order. Files inside a glTF and decoder files are left out */
     loads: RecordedLoad[];
     /** loaded, but not in any manifest */
@@ -29,7 +29,7 @@ export declare type AssetReport = {
         size?: number;
     }[];
 };
-declare type Options = {
+type Options = {
     /** console.warn a summary when unlisted assets load (debounced). Default true */
     warn?: boolean;
 };

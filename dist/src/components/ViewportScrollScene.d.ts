@@ -1,7 +1,10 @@
-import { MutableRefObject, ReactNode } from 'react';
+import React, { MutableRefObject, ReactNode } from 'react';
+import type { Tracker } from '../hooks/useTrackerTypes';
 import type { ScrollState } from '../hooks/useTrackerTypes';
 interface IViewportScrollScene {
     track: MutableRefObject<HTMLElement>;
+    /** follow this instead of `track`, for instance the result of useStickyScene() */
+    tracker?: Tracker;
     children: (state: ViewportScrollSceneChildProps) => ReactNode;
     margin?: number;
     inViewportMargin?: string;
@@ -23,6 +26,6 @@ export interface ViewportScrollSceneChildProps {
     scrollState: ScrollState;
     inViewport: boolean;
 }
-declare function ViewportScrollScene({ track, margin, // Margin outside viewport to avoid clipping vertex displacement (px)
-inViewportMargin, inViewportThreshold, priority, ...props }: IViewportScrollScene): JSX.Element;
+declare function ViewportScrollScene({ track, tracker, margin, // Margin outside viewport to avoid clipping vertex displacement (px)
+inViewportMargin, inViewportThreshold, priority, ...props }: IViewportScrollScene): React.JSX.Element;
 export { ViewportScrollScene };

@@ -1,11 +1,11 @@
 import type Lenis from 'lenis';
-import { ScrollCallback, ScrollData } from './scrollbar/SmoothScrollbarTypes';
-declare type CanvasUser = {
+import { ScrollCallback, ScrollData, ScrollToTarget, ScrollToConfig } from './scrollbar/SmoothScrollbarTypes';
+type CanvasUser = {
     instance?: number;
     priority: number;
     props: Record<string, any>;
 };
-export declare type CanvasChild = {
+export type CanvasChild = {
     mesh: any;
     props: Record<string, any>;
     instances: number;
@@ -19,6 +19,7 @@ interface ScrollRigStore {
     globalPriority: number;
     globalClearDepth: boolean;
     isCanvasAvailable: boolean;
+    isContextLost: boolean;
     hasSmoothScrollbar: boolean;
     canvasChildren: Record<string, CanvasChild>;
     updateCanvas: (key: string, newProps: any, instance?: number) => void;
@@ -28,8 +29,8 @@ interface ScrollRigStore {
     requestReflow: () => void;
     scroll: ScrollData;
     __lenis: Lenis | undefined;
-    scrollTo: (target: any) => void;
+    scrollTo: (target: ScrollToTarget, options?: ScrollToConfig) => void;
     onScroll: (cb: ScrollCallback) => () => void;
 }
-declare const useCanvasStore: import("zustand").UseBoundStore<ScrollRigStore, import("zustand").StoreApi<ScrollRigStore>>;
+declare const useCanvasStore: import("zustand").UseBoundStore<import("zustand").StoreApi<ScrollRigStore>>;
 export { useCanvasStore };

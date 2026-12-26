@@ -1,11 +1,11 @@
 import type { WebGLRenderer, Loader } from 'three';
 import { AssetType, AssetGroup } from './store';
 import { inferType } from './inferType';
-declare type LoaderClass = new (...args: any[]) => Loader | {
+type LoaderClass = new (...args: any[]) => Loader | {
     load: (...args: any[]) => any;
 };
-declare type Extensions = (loader: any) => void;
-export declare type AssetEntry = {
+type Extensions = (loader: any) => void;
+export type AssetEntry = {
     /**
      * One URL, or several loaded as one entry for hooks that take an array: `useTexture([a, b])` is cached under
      * `[TextureLoader, a, b]`, so it only reuses an entry with the same URLs in the same order
@@ -28,7 +28,7 @@ export declare type AssetEntry = {
      */
     configure?: (asset: any, gl: WebGLRenderer) => void;
 };
-export declare type PreloadAssetsProps = {
+export type PreloadAssetsProps = {
     assets: (string | AssetEntry)[];
     /**
      * Loader classes per type. `ktx2` and `gltf` have no default: pass the class your hooks use,

@@ -1,5 +1,5 @@
-declare type PreloadCallback = (gl: any, scene: any, camera: any) => void;
-declare type SmoothScrollbarInstance = {
+type PreloadCallback = (gl: any, scene: any, camera: any) => void;
+type SmoothScrollbarInstance = {
     isScrolling: boolean | 'native' | 'smooth';
 };
 export declare const config: {
@@ -11,6 +11,7 @@ export declare const config: {
     preloadQueue: PreloadCallback[];
     globalRenderMask: number;
     scenePassRendered: boolean;
+    overscan: number;
     smoothScrollbars: Set<SmoothScrollbarInstance>;
 };
 export {};
