@@ -39,9 +39,9 @@
   ],
   "scripts": {
     "build": "yarn build-default & yarn build-scrollbar & yarn build-powerups",
-    "build-default": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis src/index.ts",
-    "build-scrollbar": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis src/scrollbar/index.ts -o dist/scrollbar.js",
-    "build-powerups": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,@juggle/resize-observer=@juggle/resize-observer,lenis=lenis,@react-three/drei=@react-three/drei,@14islands/r3f-scroll-rig=@14islands/r3f-scroll-rig --external=@14islands/r3f-scroll-rig powerups/index.ts -o dist/powerups.js",
+    "build-default": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,lenis=lenis src/index.ts",
+    "build-scrollbar": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,lenis=lenis src/scrollbar/index.ts -o dist/scrollbar.js",
+    "build-powerups": "microbundle --globals react=React,@react-three/fiber=@react-three/fiber,lenis=lenis,@react-three/drei=@react-three/drei,@14islands/r3f-scroll-rig=@14islands/r3f-scroll-rig --external=@14islands/r3f-scroll-rig powerups/index.ts -o dist/powerups.js",
     "dev": "microbundle watch",
     "test:e2e": "playwright test -c test/e2e/playwright.config.ts",
     "test:e2e:dist": "RIG_TARGET=dist playwright test -c test/e2e/playwright.config.ts",
@@ -66,37 +66,35 @@
   "homepage": "https://github.com/14islands/r3f-scroll-rig#readme",
   "dependencies": {
     "@14islands/lerp": "^1.0.3",
-    "@juggle/resize-observer": "^3.4.0",
-    "@types/query-string": "^6.3.0",
-    "debounce": "^1.2.1",
     "fast-deep-equal": "^3.1.3",
-    "lenis": "^1.1.9",
-    "query-string": "^6.14.1",
-    "react-intersection-observer": "^9.4.0",
-    "supports-webp": "^3.0.0",
-    "suspend-react": "^0.0.8",
+    "lenis": "^1.3.29",
+    "react-intersection-observer": "^11.0.1",
+    "suspend-react": "^0.1.3",
     "vecn": "^1.3.1",
-    "zustand": "^3.4.2"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@14islands/react-page-transitions": "^1.3.1",
+    "@fontsource/open-sans": "^5.3.1",
     "@playwright/test": "1.63.0",
-    "@react-three/drei": "^9.77.0",
-    "@react-three/fiber": "^8.13.3",
-    "@types/debounce": "^1.2.1",
-    "@types/react": "^18.0.25",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.187.0",
     "esbuild": "^0.25.0",
     "microbundle": "^0.15.1",
-    "react": "^18.1.0",
-    "react-dom": "^18.1.0",
-    "three": "^0.144.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^5.9.0"
   },
   "peerDependencies": {
-    "@react-three/drei": ">=9.0.0",
-    "@react-three/fiber": ">=8.0.0",
-    "react": ">=18.0",
-    "react-dom": ">=18.0",
-    "three": ">=0.139.0"
+    "@react-three/drei": "^9.122.0 || ^10.7.0",
+    "@react-three/fiber": "^8.18.0 || ^9.8.0",
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0",
+    "three": ">=0.144.0"
   },
   "peerDependenciesMeta": {
     "@react-three/fiber": {

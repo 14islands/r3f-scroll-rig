@@ -6,7 +6,7 @@ Public API docs: `docs/api.md`. Changelog: `changelog.md` (add an entry under "U
 ## Layout
 
 - `src/` main entry (`src/index.ts`): `GlobalCanvas`, `ScrollScene`, `ViewportScrollScene`, `UseCanvas`, hooks, render API
-  - `src/store.ts` zustand v3 store (`useCanvasStore`). `src/config.ts` per-frame state kept outside the store
+  - `src/store.ts` zustand v5 store (`useCanvasStore`). `src/config.ts` per-frame state kept outside the store
   - `src/components/GlobalRenderer.tsx` the single global render pass. `ScrollbarFrameloop.ts` keeps Lenis running in `frameloop="demand"`
   - `src/scrollbar/` `SmoothScrollbar` (Lenis), also its own entry `@14islands/r3f-scroll-rig/scrollbar` with no three.js/R3F imports
   - `src/preloader/` `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady`, `loadDeferred`, `compileScene`, `recordAssets`
@@ -23,12 +23,12 @@ Public API docs: `docs/api.md`. Changelog: `changelog.md` (add an entry under "U
 yarn test:e2e                        # full browser suite (~2 min, Chromium + SwiftShader, no GPU needed)
 yarn test:e2e preloader              # specs matching a file name; -g "title" for test titles
 yarn test:e2e:dist                   # same specs against the built dist/
-npx -p typescript@5 tsc --noEmit -p .   # type-check the library
-npx -p typescript@5 tsc -p test/e2e     # type-check the tests
+npx tsc --noEmit -p .                # type-check the library
+npx tsc -p test/e2e                  # type-check the tests
 yarn test:package                    # type-check every entry from the packed tarball (bundler, node10)
 ```
 
-The repo's TypeScript 4.9 can't parse the `@types/three` drei installs: always type-check with TypeScript 5 as above.
+The build (microbundle 0.15) uses its own TypeScript 4.9 with `skipLibCheck`: type-check with the repo's TypeScript 5.
 
 Building (`yarn build-default`, `build-scrollbar`, `build-powerups`) rewrites tracked files in `dist/`. Outside a release,
 revert afterwards: `git checkout -- dist && git clean -fdq dist`. `yarn build` starts two builds in the background and can
@@ -76,8 +76,9 @@ Agents build sites from `docs/api.md` and the skill, and copy what's in there wo
 - Network outside localhost fails a test, and so do page errors and `console.error`. Serve test assets from
   `test/e2e/server.mjs`: it generates PNG/KTX2/glTF/blob files, serves the basis transcoder under `/basis/`, and takes
   `?delay=ms` and `?kbps=N` on any asset.
-- Latest stable R3F/three/React: install them in a separate folder and run with `E2E_OVERRIDES=<folder>` and another
-  `E2E_PORT` (see the README). Changes should pass on both the repo's versions and the latest stack.
+- The repo's devDependencies are the latest stable stack. `test/e2e/stacks/min` pins the oldest versions the peer ranges
+  allow: `npm ci --prefix test/e2e/stacks/min`, then `E2E_PORT=4174 E2E_OVERRIDES=test/e2e/stacks/min yarn test:e2e`.
+  Changes must pass on both, as in CI. Keep the peer ranges in `package.json` and the min stack in step.
 - Lag, jumps and blinks during scrolling don't show in the drawing buffer or in a screenshot at rest. The compositor
   scrolls touch pages by itself, so look at what the browser puts on screen: a screencast during a swipe
   (`touch.spec.ts`), or `node skills/r3f-scroll-rig/scripts/check-scroll.mjs <url>` for a whole page of the showcase.

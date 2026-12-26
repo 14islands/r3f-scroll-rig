@@ -2,7 +2,6 @@ import { useEffect, RefObject, useMemo, useState } from 'react'
 import { useThree, useLoader } from '@react-three/fiber'
 import { Texture, CanvasTexture, ImageBitmapLoader, TextureLoader, DefaultLoadingManager } from 'three'
 import { suspend } from 'suspend-react'
-import supportsWebP from 'supports-webp'
 
 import { useWindowSize } from './useWindowSize'
 import { useCanvasStore } from '../store'
@@ -19,12 +18,6 @@ import { useCanvasStore } from '../store'
  *  - NOTE: You must add the `crossOrigin` attribute
  *     <img src="" alt="" crossOrigin="anonymous"/>
  */
-
-let hasWebpSupport: boolean = false
-// this test is fast - "should" run before first image is requested
-supportsWebP.then((supported) => {
-  hasWebpSupport = supported
-})
 
 // Refs are equal when they point to the same element. Don't compare elements by value: an <img> holds a reference to its
 // React fiber, so comparing two images with the same props walks the React tree in circles until the stack overflows.
@@ -101,11 +94,9 @@ function useImageAsTexture(
         premultiplyAlpha, // "none" increases blocking time in lighthouse
         imageOrientation: 'flipY',
       })
-      // Add webp to Accept header if supported
-      // TODO: add check for AVIF
-      loader.setRequestHeader({
-        Accept: `${hasWebpSupport ? 'image/webp,' : ''}*/*`,
-      })
+      // Ask for webp like the <img> request did. Every browser on this path (Chromium, Firefox 98+) decodes it.
+      // TODO: add AVIF
+      loader.setRequestHeader({ Accept: 'image/webp,*/*' })
     }
   })
 

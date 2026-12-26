@@ -67,26 +67,30 @@ texture goes through it.
 
 ## Testing a dependency upgrade
 
-Put the versions to try in a separate folder and point `E2E_OVERRIDES` at it. Every package in its `dependencies`
-replaces the root one in the fixture bundle, without touching the repo's lockfile:
+The repo's own dependencies are the latest stable stack (R3F 9.8, drei 10.7, three 0.187, React 19, Lenis 1.3).
+`test/e2e/stacks/min` pins the oldest versions the peer ranges allow (R3F 8.18, drei 9.122, three 0.144, React 18.2,
+Lenis 1.3.29). CI runs the suite on both:
 
 ```sh
-mkdir -p /tmp/r3f9 && cd /tmp/r3f9
-npm init -y && npm i @react-three/fiber@9 react@19 react-dom@19 lenis@latest
-cd - && E2E_OVERRIDES=/tmp/r3f9 yarn test:e2e
+npm ci --prefix test/e2e/stacks/min
+E2E_PORT=4174 E2E_OVERRIDES=test/e2e/stacks/min yarn test:e2e
+```
+
+To try other versions, put them in a separate folder and point `E2E_OVERRIDES` at it (absolute, or relative to the
+repo root). Every package in its `dependencies` replaces the root one in the fixture bundle, without touching the
+repo's lockfile:
+
+```sh
+mkdir -p /tmp/next && cd /tmp/next
+npm init -y && npm i @react-three/fiber@next three@latest lenis@latest
+cd - && E2E_PORT=4175 E2E_OVERRIDES=/tmp/next yarn test:e2e
 ```
 
 `GET /__versions` on the fixture server shows the versions that were bundled.
 
-The latest stable stack (R3F 9.8, drei 10.7, three 0.187, React 19) passes the whole suite:
-
-```sh
-mkdir -p /tmp/latest && cd /tmp/latest
-npm init -y && npm i @react-three/fiber@9 @react-three/drei@10 three@latest three-stdlib react@19 react-dom@19
-cd - && E2E_PORT=4174 E2E_OVERRIDES=/tmp/latest yarn test:e2e
-```
-
 Use another `E2E_PORT` than a server that is already running: outside CI, Playwright reuses a server on the same port.
+When you raise a minimum, update `stacks/min/package.json`, run `npm install --prefix test/e2e/stacks/min` to refresh
+its lockfile, and change the peer ranges in the root `package.json` to match.
 
 ## Environment variables
 
@@ -99,8 +103,6 @@ Use another `E2E_PORT` than a server that is already running: outside CI, Playwr
 
 ## Type checking
 
-The repo's TypeScript 4.9 can't parse the `@types/three` that drei installs. Use TypeScript 5:
-
 ```sh
-npx -p typescript@5 tsc -p test/e2e
+npx tsc -p test/e2e
 ```

@@ -349,10 +349,7 @@ export function PreloadAssets(props: PreloadAssetsProps) {
   useLayoutEffect(() => {
     const call = () => onReady.current?.()
     if (usePreloader.getState().ready) return call()
-    return usePreloader.subscribe(
-      (ready: boolean) => ready && call(),
-      (s) => s.ready
-    )
+    return usePreloader.subscribe((s, prev) => s.ready && !prev.ready && call())
   }, [])
 
   return null

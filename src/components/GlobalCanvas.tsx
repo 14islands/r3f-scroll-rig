@@ -1,7 +1,5 @@
 import React, { CSSProperties, ReactNode, startTransition, useCallback, useRef, useState } from 'react'
-import { Canvas, Props } from '@react-three/fiber'
-import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
-import { parse } from 'query-string'
+import { Canvas } from '@react-three/fiber'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useCanvasStore } from '../store'
@@ -19,12 +17,10 @@ import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 import { config } from '../config'
 import { version } from '../../package.json'
 
-let polyfill: new (callback: ResizeObserverCallback) => ResizeObserver
-if (typeof window !== 'undefined') {
-  polyfill = window.ResizeObserver || Polyfill
-}
+// R3F 8 calls this type Props, R3F 9 CanvasProps
+type CanvasProps = React.ComponentProps<typeof Canvas>
 
-interface IGlobalCanvas extends Omit<Props, 'children'> {
+interface IGlobalCanvas extends Omit<CanvasProps, 'children'> {
   children?: ReactNode | ((globalChildren: ReactNode) => ReactNode)
   as?: any
   orthographic?: boolean
@@ -122,11 +118,8 @@ const GlobalCanvasImpl = ({
       window.__r3f_scroll_rig = version
     }
 
-    // Querystring overridess
-    const qs = parse(window.location.search)
-
-    // show debug statements
-    if (debug || typeof qs.debug !== 'undefined') {
+    // show debug statements (also with ?debug in the URL)
+    if (debug || new URLSearchParams(window.location.search).has('debug')) {
       useCanvasStore.setState({ debug: true })
       console.info('@14islands/r3f-scroll-rig@' + version)
     }
@@ -180,8 +173,7 @@ const GlobalCanvasImpl = ({
         failIfMajorPerformanceCaveat: true, // skip webgl if slow device
         ...gl,
       }}
-      // polyfill old iOS safari
-      resize={{ scroll: false, debounce: 0, polyfill }}
+      resize={{ scroll: false, debounce: 0 }}
       // default styles
       style={canvasStyle(style, scrollWithPage, overscan)}
       // allow to override anything of the above

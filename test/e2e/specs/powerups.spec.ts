@@ -82,6 +82,33 @@ test('useImageAsTexture loads the srcset candidate the browser picked', async ({
   expect(await rig.pixel(260, 180)).toEqual([0, 255, 0, 255])
 })
 
+test('useImageAsTexture accepts webp from the first request, and loading the rig decodes no test image', async ({
+  rig,
+}) => {
+  await rig.page.addInitScript(() => {
+    const srcs: string[] = ((window as any).__imgSrcs = [])
+    const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...desc,
+      set(value: string) {
+        srcs.push(String(value).slice(0, 20))
+        desc.set!.call(this, value)
+      },
+    })
+  })
+  const accept: string[] = []
+  rig.page.on('request', (req) => {
+    if (/small\.png/.test(req.url()) && req.resourceType() === 'fetch') accept.push(req.headers()['accept'])
+  })
+  await rig.open('powerups', { which: 'srcset' })
+  await waitForPixel(rig, 260, 180)
+  // the texture fetch (ImageBitmapLoader) asks for webp like the <img> did
+  expect(accept).toEqual(['image/webp,*/*'])
+  // no webp detection image created when the module loads
+  const srcs: string[] = await rig.eval(() => (window as any).__imgSrcs)
+  expect(srcs.filter((s) => s.startsWith('data:image/webp'))).toEqual([])
+})
+
 test('useImageAsTexture works for two images with the same props', async ({ rig }) => {
   await rig.open('powerups', { which: 'twins' })
   // top half red, bottom half blue. The fixture fails the test if the canvas throws

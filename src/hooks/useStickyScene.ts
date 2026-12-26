@@ -44,7 +44,7 @@ export function useStickyScene(
   const scrollState = area.scrollState as StickyTracker['scrollState']
   scrollState.pinned ??= 0
 
-  const measured = useRef<StickyMeasure>()
+  const measured = useRef<StickyMeasure | undefined>(undefined)
   const [rect, setRect] = useState<Rect>({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 })
   const [scale, setScale] = useState<vec3>(vecn.vec3(0, 0, 0))
   const bounds = useRef<Bounds>({ ...rect, x: 0, y: 0, positiveYUpBottom: 0 }).current

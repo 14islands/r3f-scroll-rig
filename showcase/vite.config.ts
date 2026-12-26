@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url'
 const fromSource = process.env.RIG_SOURCE !== 'npm'
 const lib = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url))
 
-// The library is on zustand 3, the showcase on zustand 5. Vite's dev server bundles one copy per package name, so the
-// library's import has to point at its own. Looked up from the library's folder: a workspace around the repo can install
+// The library and the showcase each install zustand. Vite's dev server bundles one copy per package name, so the
+// library's import has to point at its own version. Looked up from the library's folder: a workspace around the repo can install
 // it further up.
 function findLibraryZustand() {
   try {

@@ -10,6 +10,13 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # latest: the repo's devDependencies (latest stable R3F, drei, three, React, Lenis)
+        # min: the oldest versions the peer ranges allow, from test/e2e/stacks/min
+        stack: [latest, min]
+    name: e2e (${{ matrix.stack }})
     steps:
       - uses: actions/checkout@v4
 
@@ -20,9 +27,11 @@ jobs:
 
       - run: yarn install --frozen-lockfile
 
-      # TypeScript 5: the repo's 4.9 can't parse the @types/three that drei installs
-      - run: npx -p typescript@5 tsc --noEmit -p .
-      - run: npx -p typescript@5 tsc -p test/e2e
+      - if: matrix.stack == 'min'
+        run: npm ci --prefix test/e2e/stacks/min --no-audit --no-fund
+
+      - run: npx tsc --noEmit -p .
+      - run: npx tsc -p test/e2e
 
       # types and file paths of every entry, as an app resolves them from the packed tarball
       - run: yarn test:package
@@ -31,11 +40,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - run: yarn test:e2e
+        env:
+          E2E_OVERRIDES: ${{ matrix.stack == 'min' && 'test/e2e/stacks/min' || '' }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.stack }}
           path: |
             test/e2e/.report
             test/e2e/.results

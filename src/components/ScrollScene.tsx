@@ -63,7 +63,7 @@ function ScrollScene({
 }: IScrollScene) {
   const globalScene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
-  const contentRef = useRef<Group>()
+  const contentRef = useRef<Group>(undefined)
   const [portalScene] = useState<Scene | null>(scene || (scissor ? new Scene() : null))
   const { requestRender, renderScissor } = useScrollRig()
   const globalRender = useCanvasStore((state) => state.globalRender)

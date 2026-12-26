@@ -31,7 +31,7 @@ const SmoothScrollbarImpl = (
   }: ISmoothScrollbar,
   ref: any
 ) => {
-  const lenis = useRef<Lenis>()
+  const lenis = useRef<Lenis>(undefined)
   const preventPointer = useRef(false)
   const rafInProgress = useRef(false)
   const globalScrollState = useCanvasStore((s) => s.scroll)

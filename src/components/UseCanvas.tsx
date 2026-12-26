@@ -10,7 +10,8 @@ interface IUseCanvas {
   [key: string]: any // Any props to reactively tunnel to the child
 }
 
-const UseCanvas = forwardRef(({ children, id, dispose = true, ...props }: IUseCanvas, ref) => {
+// explicit generics: React 19 infers the props of a forwardRef with an index signature as {}
+const UseCanvas = forwardRef<unknown, IUseCanvas>(({ children, id, dispose = true, ...props }, ref) => {
   if (!children) return null
   // auto update canvas with all props
   useCanvas(children, { ...props, id, ref }, { key: id, dispose })

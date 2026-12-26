@@ -49,6 +49,8 @@ Further reading: [Progressive Enhancement with WebGL and React](https://medium.c
 
 `yarn add @14islands/r3f-scroll-rig @react-three/fiber three`
 
+React, `@react-three/fiber`, `three` and `@react-three/drei` (for the powerups) are peer dependencies, so the app picks their versions. Tested with R3F 8.18 or 9.8+, React 18.2 or 19, three 0.144 and up, drei 9.122 or 10.7+. Lenis is a regular dependency (`^1.3.29`).
+
 ## Working with a coding agent 🤖
 
 The package ships its docs and an [agent skill](skills/r3f-scroll-rig/SKILL.md): setup, which component to use, tested examples to start from, what goes wrong and why, and a script that finds jank an agent can't see. Point your agent to it in `AGENTS.md` or `CLAUDE.md`:

@@ -54,7 +54,7 @@ const rigPlugin = {
 // Optional dependency overrides, e.g. to run the suite against R3F 9 + React 19
 const alias = {}
 if (process.env.E2E_OVERRIDES) {
-  const dir = path.resolve(process.env.E2E_OVERRIDES)
+  const dir = path.resolve(root, process.env.E2E_OVERRIDES) // relative to the repo root
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
   for (const name of Object.keys(pkg.dependencies || {})) {
     alias[name] = path.join(dir, 'node_modules', name)
@@ -166,6 +166,8 @@ async function buildSsr() {
     outfile: path.join(outdir, 'node/ssr.cjs'),
     platform: 'node',
     format: 'cjs',
+    // an override is a folder, so its `exports` don't count, and `main` of old three.js is a UMD file marked as a module
+    mainFields: ['module', 'main'],
   }
   await Promise.all([esbuild.build(shared), esbuild.build({ ...shared, ...node })])
   const { default: module } = await import(pathToFileURL(node.outfile).href)
@@ -221,15 +223,10 @@ const assets = {
   // srcset candidates, different sizes and colors
   '/assets/small.png': ['image/png', png(32, 16, () => [0, 255, 0])],
   '/assets/large.png': ['image/png', png(64, 32, () => [255, 0, 255])],
-  // Open Sans from three's examples: a WOFF that both Chrome and troika (WebGLText) can parse
+  // Open Sans (@fontsource): a WOFF that both Chrome and troika (WebGLText) can parse
   '/assets/testfont.woff': [
     'font/woff',
-    fs.readFileSync(
-      path.join(
-        root,
-        'node_modules/three/examples/fonts/open-sans/open-sans-v15-cyrillic-ext_greek_greek-ext_cyrillic_latin_latin-ext_vietnamese-regular.woff'
-      )
-    ),
+    fs.readFileSync(path.join(root, 'node_modules/@fontsource/open-sans/files/open-sans-latin-400-normal.woff')),
   ],
 }
 

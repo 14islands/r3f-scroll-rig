@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Dependencies
+  - Breaking: peer ranges name the tested majors: `@react-three/fiber` `^8.18.0 || ^9.8.0`, `@react-three/drei` `^9.122.0 || ^10.7.0`, `react` and `react-dom` `^18.2.0 || ^19.0.0`, `three` `>=0.144.0`. They were open-ended (`>=8.0.0` and so on), which also claimed R3F 10 and drei 11. CI runs the browser suite on the oldest stack (R3F 8.18, drei 9.122, three 0.144, React 18.2, Lenis 1.3.29) and on the latest (R3F 9.8, drei 10.7, three 0.187, React 19.3).
+  - `lenis` `^1.3.29` (was `^1.1.9`). Before 1.3.29 a smooth scroll to a target ending in .5px never finished: `isScrolling` stayed `'smooth'` and a `demand` frameloop rendered every frame for good. Lenis stays a dependency, not a peer: the rig creates the instance and reads its internals, and the caret range already lets an app's lockfile pick any 1.x.
+  - Breaking: `zustand` 5 (was 3). `useCanvasStore` and `usePreloader` are zustand 5 hooks. An equality function as second argument is ignored, a selector that returns a new object needs `useShallow` from `zustand/shallow`, and `subscribe(listener, selector)` is gone: listeners get `(state, prevState)`.
+  - `react-intersection-observer` 11 (was 9). `useTracker` releases its observer on unmount, which v11 needs: without it a remounted tracker of the same element (canvas unmount and remount) got no initial entry and its mesh stayed hidden.
+  - `suspend-react` 0.1.3 (was 0.0.8).
+  - Removed `@juggle/resize-observer` (every supported browser has `ResizeObserver`), `query-string` (`?debug` is read with `URLSearchParams`) and `debounce`.
+  - Removed `supports-webp`. It decoded a test image whenever the rig's module loaded, to decide whether `useImageAsTexture` adds `image/webp` to its `Accept` header. Every browser that fetches with `ImageBitmapLoader` (Chromium, Firefox 98+) decodes webp, so the header now always has it, also on a first request that started before the test finished.
+  - Types are built with `@types/react` 19 and use `React.JSX.Element`. React 18 apps need `@types/react` 18.2.6 or newer, the first with `React.JSX`.
 - Coding agents
   - New: the package ships an agent skill (`skills/r3f-scroll-rig`): setup for Vite and Next.js, which component to use, examples to copy, and what goes wrong with the cause and the fix. The examples run in the browser test suite.
   - New: `skills/r3f-scroll-rig/scripts/check-scroll.mjs` scrolls a page like a finger or a wheel, and compares every screen the browser shows with the same position at rest. It reports meshes that lag, jump or blink, and saves the worst screens.

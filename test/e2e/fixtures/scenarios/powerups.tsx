@@ -212,7 +212,7 @@ function CustomRender() {
   return null
 }
 
-const demos: Record<string, () => JSX.Element> = {
+const demos: Record<string, () => React.ReactElement> = {
   parallax: Parallax,
   sticky: Sticky,
   image: Image,
