@@ -13,6 +13,9 @@ Public API docs: `docs/api.md`. Changelog: `changelog.md` (add an entry under "U
 - `powerups/` separate entry (`@14islands/r3f-scroll-rig/powerups`), depends on drei
 - `dist/` build output, **tracked in git**. Only release commits change it (see Releases)
 - `test/e2e/` Playwright browser suite, see `test/e2e/README.md`
+- `showcase/` demo site of every feature, and the reference for how to combine them. Architecture notes in its README
+- `skills/r3f-scroll-rig/` agent skill for building sites with the rig. Ships in the npm package together with `docs/`.
+  `.claude/skills/` links to it, so it's also available here: use it when you work on the showcase
 
 ## Commands
 
@@ -54,6 +57,15 @@ git push origin develop --follow-tags
 
 Don't bump the version or publish unless asked.
 
+## Docs and the skill
+
+Agents build sites from `docs/api.md` and the skill, and copy what's in there word for word.
+
+- A change in the public API or a newly found pitfall goes into both, in the same PR. Pitfalls are written from the symptom:
+  what you see, why, and what to do (`skills/r3f-scroll-rig/references/pitfalls.md`).
+- Examples in the skill are `.tsx` files that `test/e2e/specs/skill.spec.ts` runs. Add a new one to that test page.
+- Code in the README has to be complete and valid.
+
 ## Testing
 
 - Every behavior change gets a browser test. A new test should fail without the change: check it by reverting the fix once.
@@ -65,6 +77,9 @@ Don't bump the version or publish unless asked.
   `?delay=ms` and `?kbps=N` on any asset.
 - Latest stable R3F/three/React: install them in a separate folder and run with `E2E_OVERRIDES=<folder>` and another
   `E2E_PORT` (see the README). Changes should pass on both the repo's versions and the latest stack.
+- Lag, jumps and blinks during scrolling don't show in the drawing buffer or in a screenshot at rest. The compositor
+  scrolls touch pages by itself, so look at what the browser puts on screen: a screencast during a swipe
+  (`touch.spec.ts`), or `node skills/r3f-scroll-rig/scripts/check-scroll.mjs <url>` for a whole page of the showcase.
 - WebGL runs on SwiftShader (CPU): frames can take hundreds of ms with heavy scenes. Prefer counts (uploads, draw calls,
   shader links, requests) over timings, and measure flaky-looking results over several runs before concluding.
 
@@ -81,3 +96,20 @@ Don't bump the version or publish unless asked.
 - Hidden objects are skipped by three's `compile()`: use `compileScene()`. `preloadScene()` renders the whole scene with
   culling off: never call it repeatedly (for example from a `<Text onSync>`).
 - Keep the rig's bundle free of three-stdlib/drei imports in `src/`: apps pass loader classes in.
+- A mesh outside of `ScrollScene`/`ViewportScrollScene` has to call `requestRender()` in its `useFrame`, or the global pass
+  skips it with `frameloop="demand"`.
+- Touch scrolls on the browser's own thread, and JavaScript is always a frame late. Which canvas is right depends on what the
+  mesh should do:
+  - Follows an element: the canvas has to travel with the page (`scrollWithPage`). On a fixed canvas it lags.
+  - Stands still on screen: the browser has to hold it. Drawn into a canvas that travels, it jumps back and forth in every
+    frame. For a scene in a `position: sticky` section that's `holdCanvas()`. For a picture behind moving openings it's an
+    `<img>` with `position: sticky`, with holes in the canvas if the canvas covers it (`showcase/src/pages/tracking/Windows.tsx`).
+  - Code that computes "stand still" from the scroll position looks right on a desktop, where Lenis scrolls. Always check
+    such a section with a touch swipe.
+- `holdCanvas()` needs its range when the section is measured, before the page gets there. Don't toggle `scrollWithPage` or
+  the canvas' `position` during a scroll: the browser rebuilds the layer, and the page shows without it for some frames
+  (the white blink). The page behind the canvas has the canvas' background color, so a late frame doesn't flash.
+- `position: sticky` needs `overflow: clip` around it, `hidden` turns it off. A clipped box that sticks out of the screen
+  still makes the page wider on phones: clip its parent with `overflow-x: clip`.
+- `hasSmoothScrollbar` stays true when WebGL fails. Whether there's a canvas is `isCanvasAvailable`.
+- Scenes outlive their DOM elements by a frame or two when a page unmounts: check refs in `useFrame`.
