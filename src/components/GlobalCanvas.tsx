@@ -13,6 +13,7 @@ import { GlobalChildren } from './GlobalChildren'
 import { GlobalRenderer } from './GlobalRenderer'
 import { ScrollbarFrameloop } from './ScrollbarFrameloop'
 import { CanvasPosition } from './CanvasPosition'
+import { ContextLoss } from './ContextLoss'
 import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 
 import { config } from '../config'
@@ -180,6 +181,7 @@ const GlobalCanvasImpl = ({
         overscan={overscan}
         eventPrefix={props.eventPrefix}
       />
+      <ContextLoss />
     </As>
   )
 
