@@ -41,6 +41,8 @@ export function navigate(path: string, data: unknown = null) {
   emit()
 }
 
+export const currentPath = () => current
+
 const subscribe = (cb: () => void) => {
   listeners.add(cb)
   return () => listeners.delete(cb)

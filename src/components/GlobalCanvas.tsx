@@ -1,4 +1,4 @@
-import React, { ReactNode, startTransition } from 'react'
+import React, { CSSProperties, ReactNode, startTransition, useCallback, useRef } from 'react'
 import { Canvas, Props } from '@react-three/fiber'
 import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
 import { parse } from 'query-string'
@@ -12,6 +12,7 @@ import { OrthographicCamera } from './OrthographicCamera'
 import { GlobalChildren } from './GlobalChildren'
 import { GlobalRenderer } from './GlobalRenderer'
 import { ScrollbarFrameloop } from './ScrollbarFrameloop'
+import { CanvasPosition } from './CanvasPosition'
 import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 
 import { config } from '../config'
@@ -34,7 +35,43 @@ interface IGlobalCanvas extends Omit<Props, 'children'> {
   globalRender?: boolean
   globalPriority?: number
   globalClearDepth?: boolean
+  scrollWithPage?: boolean
+  overscan?: number
 }
+
+// The clipping parent covers the whole page: a canvas at the end of the page can't make the page longer.
+// `hidden` would turn it into a scroll container, and the canvas would stick to that instead of the window. Browsers
+// without `clip` (Safari 15) get it anyway: there the canvas moves with the page but isn't held in between frames.
+const CLIP_STYLE: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  minHeight: '100svh',
+  overflow: typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('overflow', 'clip') ? 'hidden' : 'clip',
+  pointerEvents: 'none',
+}
+
+// Default canvas styles. Overscan grows the canvas above and below the viewport by the same amount: its center stays
+// at the center of the viewport, so scenes don't need to know about it.
+function canvasStyle(style: CSSProperties = {}, scrollWithPage: boolean, overscan: number): CSSProperties {
+  // use 100vh to avoid resize on iOS when url bar goes away
+  const { height = '100vh', top = 0, left = 0, right = 0, ...rest } = style
+  const px = (value: string | number) => (typeof value === 'number' ? `${value}px` : value)
+  return {
+    position: scrollWithPage ? 'sticky' : 'fixed',
+    top: overscan ? `calc(${px(top)} - ${px(height)} * ${overscan})` : top,
+    // the rail has them with `scrollWithPage`
+    ...(scrollWithPage ? {} : { left, right }),
+    height: overscan ? `calc(${px(height)} * ${1 + 2 * overscan})` : height,
+    ...rest,
+  }
+}
+
+// The canvas is sticky inside of the rail. CanvasPosition sets its top and height.
+const railStyle = ({ left = 0, right = 0 }: CSSProperties = {}): CSSProperties => ({
+  position: 'absolute',
+  left,
+  right,
+})
 
 const GlobalCanvasImpl = ({
   children,
@@ -48,6 +85,8 @@ const GlobalCanvasImpl = ({
   globalRender = true,
   globalPriority = config.PRIORITY_GLOBAL,
   globalClearDepth = false,
+  scrollWithPage = false,
+  overscan = 0,
   ...props
 }: Omit<IGlobalCanvas, 'onError'>) => {
   const useGlobalRenderer = useCanvasStore((state) => state.globalRender)
@@ -82,9 +121,29 @@ const GlobalCanvasImpl = ({
     })
   }, [scaleMultiplier, globalPriority, globalRender, globalClearDepth])
 
+  // before the canvas is measured
+  useLayoutEffect(() => {
+    config.overscan = overscan
+    return () => {
+      config.overscan = 0
+    }
+  }, [overscan])
+
+  // the clipping parent is positioned on the page, not on the first screen of it
+  useLayoutEffect(() => {
+    if (!scrollWithPage || getComputedStyle(document.body).position !== 'static') return
+    document.body.style.position = 'relative'
+    return () => {
+      document.body.style.position = ''
+    }
+  }, [scrollWithPage])
+
+  const clip = useRef<HTMLDivElement>(null)
+  const element = useCallback(() => clip.current?.firstElementChild?.firstElementChild as HTMLElement | null, [])
+
   const As = as
 
-  return (
+  const canvas = (
     <As
       id="ScrollRig-canvas"
       // use our own default camera
@@ -100,14 +159,7 @@ const GlobalCanvasImpl = ({
       // polyfill old iOS safari
       resize={{ scroll: false, debounce: 0, polyfill }}
       // default styles
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '100vh', // use 100vh to avoid resize on iOS when url bar goes away
-        ...style,
-      }}
+      style={canvasStyle(style, scrollWithPage, overscan)}
       // allow to override anything of the above
       {...props}
     >
@@ -122,7 +174,20 @@ const GlobalCanvasImpl = ({
 
       <ResizeManager />
       <ScrollbarFrameloop />
+      <CanvasPosition
+        element={element}
+        scrollWithPage={scrollWithPage}
+        overscan={overscan}
+        eventPrefix={props.eventPrefix}
+      />
     </As>
+  )
+
+  // always the same parents: `scrollWithPage` can change while the canvas is mounted
+  return (
+    <div ref={clip} className="ScrollRig-canvasClip" style={scrollWithPage ? CLIP_STYLE : { display: 'contents' }}>
+      <div style={scrollWithPage ? railStyle(style) : { display: 'contents' }}>{canvas}</div>
+    </div>
   )
 }
 

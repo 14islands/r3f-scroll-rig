@@ -23,6 +23,7 @@ const common = /* glsl */ `
  * - film grain, re-seeded on every rendered frame (it freezes when frameloop="demand" goes idle)
  *
  * Samples the input at offset UVs, so it's a convolution effect: it gets its own pass when it can't merge.
+ * Alpha follows the lens, and there's no grain on holes in the canvas (see WindowMaterial).
  */
 export class FinishEffect extends Effect {
   constructor() {
@@ -42,13 +43,14 @@ export class FinishEffect extends Effect {
         float shift = v * uSplit * (0.25 + r2 * 2.5);
         vec3 col;
         col.r = texture2D(inputBuffer, duv + vec2(0.0, shift)).r;
-        col.g = texture2D(inputBuffer, duv).g;
+        vec4 center = texture2D(inputBuffer, duv);
+        col.g = center.g;
         col.b = texture2D(inputBuffer, duv - vec2(0.0, shift)).b;
         float n = hash12(gl_FragCoord.xy + fract(time) * 1731.0) - 0.5;
         float l = luma(col);
         // grain is strongest in the midtones, quiet in deep shadows
-        col += n * uGrain * (0.18 + l * 0.82) * (1.0 - l * 0.55);
-        outputColor = vec4(max(col, 0.0), inputColor.a);
+        col += n * uGrain * (0.18 + l * 0.82) * (1.0 - l * 0.55) * center.a;
+        outputColor = vec4(max(col, 0.0), center.a);
       }`,
       {
         attributes: EffectAttribute.CONVOLUTION,
@@ -91,7 +93,7 @@ export class CurtainEffect extends Effect {
         float line = (1.0 - step(1.25 * px, abs(uv.y - edge))) * step(0.002, edge) * step(edge, 0.998);
         vec3 col = mix(inputColor.rgb, uColor, covered);
         col = mix(col, uLine, line);
-        outputColor = vec4(col, inputColor.a);
+        outputColor = vec4(col, max(inputColor.a, max(covered, line)));
       }`,
       {
         uniforms: new Map<string, Uniform>([

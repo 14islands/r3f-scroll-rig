@@ -9,10 +9,17 @@
 .thead,
 .trow {
   display: grid;
-  grid-template-columns: 1fr 9ch 8ch 8ch;
+  grid-template-columns: minmax(0, 1fr) 9ch 8ch 8ch;
   gap: 2ch;
   padding: 6px 0;
   border-bottom: 1px solid var(--rule);
+}
+/* file names */
+.trow > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .trow {
   text-transform: none;
@@ -29,64 +36,12 @@
   text-align: right;
 }
 
-.deferredBar {
-  margin-top: 8vh;
-  align-items: center;
-}
-.deferredBar button {
-  grid-column: 1 / span 3;
-  justify-self: start;
-}
-.deferredBar button:disabled {
-  cursor: default;
-}
-.deferredBar p {
-  grid-column: 5 / -1;
-}
-.gallery {
-  margin-top: 40px;
-  row-gap: 40px;
-}
-.tile {
-  grid-column: span 3;
-  display: grid;
-  gap: 8px;
-}
-.tile:nth-child(4n + 2),
-.tile:nth-child(4n + 4) {
-  transform: translateY(8vh);
-}
-.tileFrame {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  border: 1px solid var(--rule);
-  transition: border-color 0.6s;
-}
-.tileFrame[data-status='loaded'] {
-  border-color: transparent;
-}
-.tileStatus {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  color: var(--fg-3);
-}
-.tileFrame[data-status='loading'] .tileStatus {
-  color: var(--accent);
-}
-.tileFrame[data-status='loaded'] .tileStatus {
-  opacity: 0;
-}
-.tileCaption {
-  display: flex;
-  justify-content: space-between;
-}
-
 .timeline {
   margin-top: 10vh;
   row-gap: 32px;
 }
 .waterfall {
+  overflow-x: clip;
   --label: 22ch;
   grid-column: 1 / -1;
   position: relative;
@@ -155,6 +110,12 @@
   background: var(--bg);
   padding-right: 4px;
 }
+/* no room on the right */
+.event[data-end='true'] > span {
+  left: auto;
+  right: 6px;
+  padding: 0 0 0 4px;
+}
 .axisLabels {
   display: flex;
   justify-content: space-between;
@@ -169,16 +130,10 @@
 @media (max-width: 800px) {
   .summary,
   .table,
-  .deferredBar button,
-  .deferredBar p,
-  .tile,
   .timelineReadout {
     grid-column: 1 / -1;
   }
   .waterfall {
     --label: 13ch;
-  }
-  .tile {
-    grid-column: span 3;
   }
 }

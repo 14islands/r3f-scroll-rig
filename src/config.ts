@@ -24,6 +24,10 @@ export const config = {
   // Set by renderScissor/renderViewport when they drew in the current frame (reset by GlobalRenderer)
   scenePassRendered: false,
 
+  // Extra canvas height above and below the viewport, as a fraction of the viewport height
+  // (`overscan` on the GlobalCanvas)
+  overscan: 0,
+
   // Lenis instances driven by the R3F frameloop (see ScrollbarFrameloop)
   smoothScrollbars: new Set<SmoothScrollbarInstance>(),
 }

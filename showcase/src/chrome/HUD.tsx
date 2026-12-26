@@ -17,6 +17,7 @@ const compact = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String
 export function HUD() {
   const { onScroll, enabled } = useScrollbar()
   const enhanced = useUI((s) => s.enhanced)
+  const introDone = useUI((s) => s.introDone)
   const stats = useStats()
 
   const frame = useRef<HTMLSpanElement>(null)
@@ -52,7 +53,7 @@ export function HUD() {
   }, [enabled, onScroll])
 
   return (
-    <aside className={`${s.hud} grid t-label`} aria-hidden>
+    <aside className={`${s.hud} grid t-label`} data-hidden={!introDone} aria-hidden>
       <div className={s.frames}>
         <span className={s.led} ref={led} data-on="false" />
         <span className="fg-3">{enhanced ? 'Frame' : 'WebGL off'}</span>

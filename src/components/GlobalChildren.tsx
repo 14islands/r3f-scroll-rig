@@ -24,6 +24,11 @@ export const GlobalChildren = ({ children }: { children?: ReactNode }) => {
     }
   }, [canvasChildren])
 
+  // A component on the page passed new props (or mounted or removed a child). The child may only use them in an effect,
+  // to set a uniform for instance, which R3F 9 doesn't see: with frameloop="demand" the change would wait for the next
+  // scroll. This effect runs after the children's.
+  useEffect(() => invalidate(), [canvasChildren])
+
   scrollRig.debug && console.log('GlobalChildren', Object.keys(canvasChildren).length)
   return (
     <>

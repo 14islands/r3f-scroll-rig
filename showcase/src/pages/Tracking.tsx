@@ -8,6 +8,7 @@ import { Section } from '../components/chapter/Section'
 import { Figure } from '../components/Figure'
 import { Segmented, Switch } from '../components/demo/Segmented'
 import { useScrollTick } from '../components/demo/useScrollTick'
+import { Windows } from './tracking/Windows'
 import { chapterByPath } from '../data/chapters'
 import { useUI } from '../hooks/useUI'
 import c from '../components/chapter/Chapter.module.css'
@@ -20,6 +21,7 @@ export function TrackingPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Windows />
       <ScrollSceneSection />
       <ProxySection />
       <MarginSection />
@@ -241,7 +243,7 @@ function DomTrackerSection() {
       title="No canvas required"
       api={['useTracker(ref)', 'update()']}
       demo={
-        <div ref={block} className={`${s.words} grid`} data-proxy="useTracker(ref) · DOM only">
+        <div ref={block} className={`${s.words} grid`} data-proxy="useTracker(ref) · DOM only" data-guide="always">
           <p className={`${s.wordsLabel} t-label`}>
             progress{' '}
             <span ref={readout} className="accent">

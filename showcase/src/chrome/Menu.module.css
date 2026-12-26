@@ -1,0 +1,105 @@
+.button {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--header);
+  padding-inline: 12px;
+  margin-right: -12px;
+}
+.lines {
+  position: relative;
+  width: 18px;
+  height: 8px;
+}
+.lines::before,
+.lines::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  transition: transform 0.5s var(--ease-out);
+}
+.lines::before {
+  top: 0;
+}
+.lines::after {
+  bottom: 0;
+}
+.button[aria-expanded='true'] .lines::before {
+  transform: translateY(3.5px) rotate(45deg);
+}
+.button[aria-expanded='true'] .lines::after {
+  transform: translateY(-3.5px) rotate(-45deg);
+}
+
+.menu {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  display: none;
+  grid-template-rows: 1fr auto;
+  padding: calc(var(--header) + 20px) var(--margin) 28px;
+  background: color-mix(in srgb, var(--bg) 99.5%, transparent);
+  color: var(--fg);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition:
+    clip-path 0.7s var(--ease-in-out),
+    visibility 0s 0.7s;
+}
+.menu[data-open='true'] {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path 0.7s var(--ease-in-out);
+}
+.list {
+  align-self: center;
+  display: grid;
+}
+.list a {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--rule);
+  font-size: clamp(26px, 8.6vw, 44px);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.3s,
+    transform 0.8s var(--ease-out);
+}
+.list a:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.list a[aria-current='page'] {
+  color: var(--accent);
+}
+.menu[data-open='true'] .list a {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(0.18s + var(--i) * 45ms);
+}
+.pair {
+  color: var(--fg-3);
+}
+.toggles {
+  display: flex;
+  gap: 20px;
+  padding-top: 24px;
+}
+
+@media (max-width: 800px) {
+  .button {
+    display: flex;
+  }
+  .menu {
+    display: grid;
+  }
+}

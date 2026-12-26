@@ -155,7 +155,8 @@ function ViewportScrollScene({
   const [scene] = useState(() => new Scene())
 
   const { bounds, ...trackerProps } = useTracker(track, {
-    rootMargin: inViewportMargin,
+    // with overscan the canvas shows more than the viewport: draw what's there
+    rootMargin: inViewportMargin ?? `${config.overscan * 100}%`,
     threshold: inViewportThreshold,
   })
 

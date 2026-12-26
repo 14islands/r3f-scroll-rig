@@ -11,8 +11,10 @@ import { TextScene } from '../webgl/TextScene'
 import type { ImageMaterial } from '../webgl/ImageMaterial'
 import type { ImageSettings } from '../webgl/ImagePlane'
 import type { ImageId } from '../data/images'
+import { Paper } from './materials/Paper'
 import { chapterByPath } from '../data/chapters'
 import c from '../components/chapter/Chapter.module.css'
+import { isTouch } from '../hooks/device'
 import s from './Materials.module.css'
 
 const chapter = chapterByPath('/materials')!
@@ -21,6 +23,7 @@ export function MaterialsPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Paper />
       <TextureSection />
       <SpecimenSection />
       <ParallaxSection />
@@ -142,7 +145,7 @@ const specs: Spec[] = [
     settings: { ripple: 1, parallax: 0.08 },
     probe: (u) =>
       `uHover ${u.uHover.value.toFixed(2)} · uv ${u.uMouse.value.x.toFixed(2)}, ${u.uMouse.value.y.toFixed(2)}`,
-    note: 'Pointer events reach the mesh through the eventSource. Hover it.',
+    note: 'Pointer events reach the mesh through the eventSource. ' + (isTouch ? 'Tap it.' : 'Move over it.'),
   },
   {
     key: 'D',

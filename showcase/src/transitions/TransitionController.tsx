@@ -2,20 +2,34 @@ import { useEffect, useLayoutEffect } from 'react'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { useScrollbar } from '@14islands/r3f-scroll-rig'
 
-import { stage } from '../canvas/stage'
+import { invalidate } from '../canvas/invalidate'
+import { onFrame, setBackground, stage, themes, transition, type Theme } from '../canvas/stage'
 import { tween, easeInOutExpo, easeInOutCubic } from '../canvas/tween'
-import { themeOf, type Theme } from '../data/chapters'
+import { themeOf } from '../data/chapters'
+import { holdCanvas } from '../canvas/hold'
 import { navigation, savedScroll, useRoute } from '../router/router'
 
 // Durations shared with <PageTransitions timeout> in App.tsx
 export const TIMEOUT = { exit: 900, enter: 1400, appear: 1200 }
 
 function setTheme(theme: Theme) {
-  document.body.classList.toggle('theme-dark', theme === 'dark')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#141413' : '#edebe6')
+  document.body.dataset.theme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#' + themes[theme].bg.getHexString())
 }
 
 const current = { kind: 'curtain' as 'curtain' | 'hero', timer: 0 }
+
+/** The meshes of the old page leave the canvas a frame or two after its DOM is gone: keep them invisible until then */
+function fadeIn() {
+  if (stage.pageOpacity === 1) return
+  let drawn = 0
+  const stop = onFrame(() => {
+    if (++drawn < 3) return invalidate()
+    stop()
+    tween(stage, 'pageOpacity', 1, { duration: 0.3 })
+  })
+  invalidate()
+}
 
 /**
  * Drives the canvas half of every page transition from the transition state of the two pages.
@@ -37,13 +51,15 @@ export function TransitionController() {
   useLayoutEffect(() => {
     const theme = themeOf(route)
     setTheme(theme)
-    stage.dark = theme === 'dark' ? 1 : 0
+    setBackground(theme)
   }, [])
 
   // leaving
   useEffect(() => {
     if (transitionStateFrom !== 'exit') return
     __lenis?.stop()
+    transition.active = true
+    holdCanvas('transition', true)
     const next = themeOf(to ?? '/')
     window.clearTimeout(current.timer)
 
@@ -53,7 +69,7 @@ export function TransitionController() {
     } else {
       current.kind = 'curtain'
       stage.curtain = 0
-      stage.curtainDark = next === 'dark' ? 1 : 0
+      stage.curtainColor.copy(themes[next].bg)
       tween(stage, 'curtain', 1, { duration: TIMEOUT.exit / 1000 - 0.05, ease: easeInOutExpo })
       // the DOM chrome above the canvas changes colour while the curtain passes under it
       current.timer = window.setTimeout(() => setTheme(next), TIMEOUT.exit * 0.45)
@@ -76,7 +92,7 @@ export function TransitionController() {
 
       if (current.kind === 'curtain') {
         // covered: switch instantly, then uncover
-        stage.dark = theme === 'dark' ? 1 : 0
+        setBackground(theme)
         tween(stage, 'curtain', 2, {
           duration: 1.25,
           delay: 0.08,
@@ -84,12 +100,14 @@ export function TransitionController() {
           onComplete: () => (stage.curtain = 0),
         })
       } else {
-        tween(stage, 'dark', theme === 'dark' ? 1 : 0, { duration: 1.1, ease: easeInOutCubic })
+        setBackground(theme, 1.1)
       }
-      stage.pageOpacity = 1
+      fadeIn()
     }
     if (transitionStateTo === 'entered' || transitionStateTo === 'appeared') {
       __lenis?.start()
+      transition.active = false
+      holdCanvas('transition', false)
     }
   }, [transitionStateTo])
 

@@ -1,61 +1,22 @@
 /* ----------------------------------------------------------------------------
-   Chapter hero
+   Chapter opening, on a WordStage
 ---------------------------------------------------------------------------- */
 
-.hero {
-  padding-top: calc(var(--header) + 9vh);
-  row-gap: 0;
-  align-items: start;
+.kicker {
+  grid-column: 1 / span 5;
 }
-.heroKicker {
-  grid-column: 1 / span 4;
-  grid-row: 1;
+.summary {
+  grid-column: 1 / span 5;
+  margin-top: 22px;
+  max-width: 24ch;
 }
-.heroTitle {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin: 4vh 0 7vh -0.06em;
-}
-.heroText {
-  grid-column: 1 / span 4;
-  grid-row: 3;
-  display: grid;
-  gap: 40px;
-  padding-right: 2vw;
-}
-.features {
-  display: grid;
-  border-top: 1px solid var(--rule);
-}
-.features li {
-  display: grid;
-  grid-template-columns: 4ch 1fr;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rule);
-  opacity: 0;
-  transform: translateX(-12px);
-  transition:
-    opacity 0.8s var(--ease-out),
-    transform 1s var(--ease-out);
-  transition-delay: calc(var(--i) * 60ms + 500ms);
-}
-:global(.page-enter-active) .features li,
-:global(.page-enter-done) .features li,
-:global(.page-appear-active) .features li,
-:global(.page-appear-done) .features li {
-  opacity: 1;
-  transform: none;
-}
+/* the word stands in front of the lower edge of the photo */
 .heroImage {
-  grid-column: 5 / -1;
-  grid-row: 3;
-}
-.caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  padding-top: 10px;
-  color: var(--fg-2);
+  position: absolute;
+  top: 0;
+  right: var(--margin);
+  width: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) / 12 * 6 + 5 * var(--gutter));
+  height: 58svh;
 }
 
 /* ----------------------------------------------------------------------------
@@ -90,6 +51,7 @@
 .sectionText {
   grid-column: 9 / span 4;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .sectionText p + p {
@@ -102,6 +64,9 @@
   text-transform: none;
 }
 .api code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-size: 11px;
   color: var(--fg);
 }
@@ -112,49 +77,39 @@
 
 .next {
   position: relative;
-  padding-top: 26vh;
-  padding-bottom: 18vh;
-  align-items: start;
+  margin-top: 30vh;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
 }
 .next::before {
   content: '';
   position: absolute;
-  top: calc(26vh - 18px);
+  top: 0;
   left: var(--margin);
   right: var(--margin);
   height: 1px;
   background: var(--rule-strong);
 }
-.nextLabel {
-  grid-column: 1 / span 2;
-}
 .nextLink {
-  grid-column: 3 / -1;
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  column-gap: var(--gutter);
-  row-gap: 18px;
+  position: absolute;
+  inset: 0;
 }
-.nextTitle {
-  grid-column: 1 / span 10;
-  display: block;
+/* the same place as in the opening of the next page (.top in WordStage.module.css) */
+.nextLink .heroImage {
+  top: calc(var(--header) + 24px);
 }
-.nextKicker {
-  grid-column: 1 / span 4;
-}
-.nextImage {
-  grid-column: 5 / span 6;
-  margin-top: 4vh;
+.nextLabel {
+  position: absolute;
+  inset: calc(var(--header) + 24px) 0 auto;
 }
 .arrow {
   display: inline-block;
-  font-weight: 300;
   color: var(--accent);
   transition: transform 0.8s var(--ease-out);
 }
-.nextLink:hover .arrow,
-.nextTitle:hover .arrow {
-  transform: translateX(0.25em);
+.nextLink:hover .arrow {
+  transform: translateX(0.6em);
 }
 
 /* ----------------------------------------------------------------------------
@@ -243,28 +198,30 @@
 }
 
 @media (max-width: 800px) {
-  .heroKicker,
-  .heroText,
-  .heroImage,
+  .kicker,
+  .summary,
   .index,
   .sectionTitle,
-  .sectionText,
-  .nextLabel,
-  .nextLink {
+  .sectionText {
     grid-column: 1 / -1;
   }
-  .heroImage {
-    grid-row: auto;
-    margin-top: 6vh;
+  .summary {
+    margin-top: 12px;
+    font-size: 19px;
+    max-width: 30ch;
   }
-  .heroText {
-    grid-row: auto;
+  .heroImage {
+    --above: 156px;
+    top: var(--above);
+    left: var(--margin);
+    width: auto;
+    height: calc(100svh - var(--header) - 24px - var(--above) - var(--hud) - 100px);
+  }
+  .nextLink .heroImage {
+    top: calc(var(--header) + 24px + var(--above));
   }
   .sectionTitle,
   .sectionText {
     margin-top: 16px;
-  }
-  .nextImage {
-    grid-column: 1 / -1;
   }
 }

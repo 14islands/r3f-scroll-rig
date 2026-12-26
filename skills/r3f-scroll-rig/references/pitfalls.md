@@ -1,0 +1,76 @@
+# From symptom to cause
+
+## Blank or missing
+
+| What you see | Cause and fix |
+| --- | --- |
+| No canvas in a VM or a browser without GPU, the HTML fallback shows | WebGL on the CPU can count as too slow. `gl={{ failIfMajorPerformanceCaveat: false }}`, for tests only |
+| Images are gone after the phone was locked or the page was in the background | The browser took the WebGL context. See `handleContextLoss` in `examples/SiteCanvas.tsx` |
+| Neither mesh nor fallback without WebGL | `hasSmoothScrollbar` is still true. Check `isCanvasAvailable` too |
+| The canvas runs and nothing shows | A section, wrapper or `main` has an opaque background in front of it. Put the color on `<body>` |
+| | The element has no height yet. Give it an `aspect-ratio` |
+| | A sibling suspends and there's no `<Suspense>` around it inside the scene |
+| Your own mesh only shows while something else is on screen | It never calls `requestRender()`. `ScrollScene` does it for its children, nothing else does |
+| The image is there twice, or the original stays visible | Import `@14islands/r3f-scroll-rig/css` and put `styles.hiddenWhenSmooth` on the element |
+| Texture is black, console says tainted or cross-origin | `crossOrigin="anonymous"` on the `<img>`, and CORS headers from the server |
+| Your own shader draws nothing, and there's no error | The rig turns shader error checks off. Open the page with `?debug` |
+| A `UseCanvas` with an `id` shows the content of the last page | The first one keeps the mesh, the next ones only change its props. Pass what differs as props on `<UseCanvas>` |
+| `Cannot read properties of null` when leaving a page | Scenes outlive the DOM by a frame or two. Check `ref.current` in `useFrame` |
+
+## Not updating
+
+| What you see | Cause and fix |
+| --- | --- |
+| A button changes nothing until you scroll | `frameloop="demand"`: call `invalidate()` after writing uniforms, starting a tween or handling the pointer |
+| An animation plays one frame and stops | Call `invalidate()` in every `useFrame` while it runs. From a global effect (`addEffect`) it only gets the current frame |
+| An animation jumps when it starts | `delta` contains the pause before it. `Math.min(delta, 0.05)` |
+| New state or props don't arrive | Pass them on `<UseCanvas>`, see SKILL.md |
+| A context is empty inside the canvas | It's another React tree. Read the context in the DOM component and pass the value as a prop |
+
+## In the wrong place
+
+| What you see | Cause and fix |
+| --- | --- |
+| Off after fonts, images or an accordion changed the page | The rig notices when the height of `<body>` changes. For anything else call `reflow()` from `useScrollRig()` |
+| Off by a CSS transform | The tracker measures once and follows the scroll position. Animate the mesh, or a child of the tracked element |
+| Everything 100 times too big or small | A constant without `scaleMultiplier`. Use the `scale` from the scene |
+| Vertically off on phones only | `useThree().size` includes the overscan. Use `useWindowSize()` |
+| A 3D object leans, or shows its side, away from the center of the screen | A 50 degree camera. `camera={{ fov: 20 }}` on `GlobalCanvas` |
+| Light on a model changes while it scrolls | The light is inside the scene and moves with it, its target doesn't. Put lights in a child of `GlobalCanvas`, or use `ViewportScrollScene` |
+| Flickering surfaces on a 3D model | Z-fighting, because 1px is 1 unit. `scaleMultiplier={0.01}` |
+| A mesh sticks out of its element | `ScrollScene scissor` clips it. `margin` gives displacement some room |
+
+## Moving wrong
+
+| What you see | Cause and fix |
+| --- | --- |
+| Meshes trail the page on touch | The canvas is fixed. `scrollWithPage`, see touch.md |
+| One thing jumps back and forth on touch, the rest is fine | It should stand still but is drawn into a canvas that moves. `holdCanvas()` or `position: sticky`, see touch.md |
+| Blinks when a section sticks or lets go | `scrollWithPage` is toggled, or `holdCanvas()` is called too late. Set the range when you measure |
+| White flash on a fast flick | The page color isn't the canvas color, or there's no `overscan` |
+| Stutters in the first scroll past an image | It's uploaded to the GPU at that moment. `PreloadAssets`, or smaller images |
+| Stutters when a scene first shows | Its shader compiles then. `compileScene()`, which needs a mounted `<PreloadAssets>`. three's own `compile()` skips hidden objects, and calling `preloadScene()` often makes it worse |
+| Scroll feels heavy everywhere | Too many pixels: lower `dpr`. Then count draw calls |
+
+## Color and post-processing
+
+| What you see | Cause and fix |
+| --- | --- |
+| Photos look washed out or too contrasty | Tone mapping. `flat` on `GlobalCanvas`, or `toneMapped={false}` on the material. For your own shader: `texture.colorSpace = SRGBColorSpace` and `#include <colorspace_fragment>` at the end (`encodings_fragment` before three r154) |
+| `EffectComposer` renders black, or twice | `<GlobalCanvas globalRender={false}>`, so the composer is the only one that renders |
+| A `ViewportScrollScene` disappears behind the effects, or doesn't get them | It renders on its own. Give it a `priority` above the composer's and `hud`. Effects never apply to it |
+
+## Loading
+
+| What you see | Cause and fix |
+| --- | --- |
+| A preloaded asset loads again | The cache key is the loader class plus the URLs. drei uses the loaders of `three-stdlib`, so pass those classes to `PreloadAssets`. `useTexture([a, b])` and `useTexture(a)` are different entries |
+| Progress jumps | Give the entries of the manifest a `size` in bytes |
+| It's unclear what loads when | `recordAssets()` and `assetReport()` in development, see `docs/api.md` |
+
+## Look inside
+
+- `?debug` in the URL turns on logging and shader errors.
+- `<ScrollScene debug>` draws a box where the scene thinks the element is.
+- `window.__r3f_scroll_rig` is the version that runs.
+- `<html>` gets `js-has-global-canvas` when WebGL works, `js-global-canvas-error` when it failed, and `js-smooth-scrollbar-disabled` when `SmoothScrollbar` is off.

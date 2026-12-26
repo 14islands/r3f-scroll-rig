@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:src": "RIG_SOURCE=src vite",
+    "dev:npm": "RIG_SOURCE=npm vite",
     "build": "vite build",
-    "build:src": "RIG_SOURCE=src vite build",
+    "build:npm": "RIG_SOURCE=npm vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p ."
   },

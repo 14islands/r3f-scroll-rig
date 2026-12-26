@@ -5,6 +5,7 @@ export { GlobalCanvas } from './components/GlobalCanvas'
 export { type ScrollSceneChildProps, ScrollScene } from './components/ScrollScene'
 export { type ViewportScrollSceneChildProps, ViewportScrollScene } from './components/ViewportScrollScene'
 export { UseCanvas } from './components/UseCanvas'
+export { holdCanvas, type HoldRange } from './holdCanvas'
 
 // Hooks
 export { useScrollRig } from './hooks/useScrollRig'

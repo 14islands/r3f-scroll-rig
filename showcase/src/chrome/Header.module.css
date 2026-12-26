@@ -7,11 +7,18 @@
   height: var(--header);
   align-items: center;
   color: var(--fg);
-  background: var(--bg);
+  /* not quite opaque: once an opaque bar over the canvas gets its own layer, Chromium's software compositor leaves out
+     as many rows of the canvas at the opposite end */
+  background: color-mix(in srgb, var(--bg) 99.5%, transparent);
   transition:
     color 0.6s var(--ease-in-out),
-    background-color 0.6s var(--ease-in-out);
+    background-color 0.6s var(--ease-in-out),
+    transform 0.9s var(--ease-out);
   pointer-events: none;
+}
+/* comes in when the loader has gone */
+.header[data-hidden='true'] {
+  transform: translateY(-100%);
 }
 .header::after {
   content: '';
@@ -97,6 +104,9 @@
   grid-column: 10 / span 3;
   display: flex;
   justify-content: flex-end;
+}
+.desktop {
+  display: flex;
   gap: 18px;
 }
 .toggle {
@@ -141,6 +151,8 @@
   }
   .toggles {
     grid-column: 4 / span 3;
-    gap: 12px;
+  }
+  .desktop {
+    display: none;
   }
 }

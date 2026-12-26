@@ -131,7 +131,7 @@ export function ParallaxFigureScene({ track, img, speed = 1, ...settings }: Figu
   )
 }
 
-function DomImage({ img, ...props }: any) {
+export function DomImage({ img, ...props }: any) {
   // uploads whatever the browser picked from srcset (img.currentSrc)
   const texture = useImageAsTexture(img)
   // before the upload in useImageAsTexture's effect, so it goes to the GPU once, as sRGB

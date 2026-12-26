@@ -1,15 +1,12 @@
-import { Suspense, useEffect, useRef, useState, type RefObject } from 'react'
-import { ScrollScene, UseCanvas, loadDeferred, useAsset, usePreloader, useScrollRig } from '@14islands/r3f-scroll-rig'
-import type { Texture } from 'three'
+import { useEffect, useState } from 'react'
+import { usePreloader } from '@14islands/r3f-scroll-rig'
 
 import { Page } from '../components/chapter/Page'
 import { ChapterHero } from '../components/chapter/ChapterHero'
 import { NextChapter } from '../components/chapter/NextChapter'
 import { Section } from '../components/chapter/Section'
-import { ImagePlane } from '../webgl/ImagePlane'
-import { deferredImages } from '../canvas/Canvas'
+import { Bytes } from './loading/Bytes'
 import { timeline } from '../chrome/timeline'
-import { images, large, type ImageId } from '../data/images'
 import { chapterByPath } from '../data/chapters'
 import c from '../components/chapter/Chapter.module.css'
 import s from './Loading.module.css'
@@ -22,8 +19,8 @@ export function LoadingPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Bytes />
       <ManifestSection />
-      <DeferredSection />
       <TimelineSection />
       <NextChapter chapter={chapter} />
     </Page>
@@ -44,8 +41,8 @@ function ManifestSection() {
   return (
     <Section
       index="06.1"
-      title="A list, a signal, a number"
-      api={['<PreloadAssets assets>', 'usePreloader()']}
+      title="What the loader reads"
+      api={['<PreloadAssets assets>', 'usePreloader()', 'loadDeferred()', 'useAsset(url)']}
       demo={
         <div className={`${c.demo} grid`}>
           <dl className={`${c.readout} ${s.summary} t-label`}>
@@ -86,113 +83,15 @@ function ManifestSection() {
         sizes are in the manifest, so it's exact from the first frame). Loaded textures go to the GPU before{' '}
         <code>ready</code> turns true.
       </p>
-      <p>The chapter images are critical. The gallery below is deferred and waits for you.</p>
-    </Section>
-  )
-}
-
-/* 06.2 Deferred group -------------------------------------------------------------------------------------------- */
-
-function DeferredSection() {
-  const deferred = usePreloader((s) => s.deferred)
-  const [started, setStarted] = useState(false)
-  const done = deferred.total > 0 && deferred.loaded === deferred.total
-
-  return (
-    <Section
-      index="06.2"
-      title="Later, on request"
-      api={['deferred="manual"', 'loadDeferred()', 'useAsset(url)']}
-      demo={
-        <>
-          <div className={`${s.deferredBar} grid`}>
-            <button
-              className={`${c.control} t-label`}
-              aria-pressed={started}
-              disabled={started}
-              onClick={() => {
-                loadDeferred()
-                setStarted(true)
-              }}
-            >
-              {done ? 'loaded' : started ? 'loading…' : 'loadDeferred()'}
-            </button>
-            <p className="t-label">
-              <span className="fg-3">deferred </span>
-              {deferred.loaded} / {deferred.total}
-              <span
-                className={c.meter}
-                style={{ ['--v' as string]: deferred.total ? deferred.loaded / deferred.total : 0 }}
-              />
-            </p>
-          </div>
-          <div className={`${s.gallery} grid`}>
-            {deferredImages.map((id, i) => (
-              <Tile key={id} id={id} index={i} />
-            ))}
-          </div>
-        </>
-      }
-    >
       <p>
-        With <code>deferred="manual"</code> the second group waits for <code>loadDeferred()</code>, so it never competes
-        with the first screen. Each tile reads its texture with <code>useAsset</code>: undefined until it arrives, no
-        suspense, the rest of the canvas keeps drawing.
+        The chapter images are critical. With <code>deferred="manual"</code> the second group waits for{' '}
+        <code>loadDeferred()</code>, so it never competes with the first screen.
       </p>
     </Section>
   )
 }
 
-function Tile({ id, index }: { id: ImageId; index: number }) {
-  const el = useRef<HTMLDivElement>(null)
-  const status = usePreloader((s) => s.assets[large(id)]?.status ?? 'queued')
-  const { hasSmoothScrollbar } = useScrollRig()
-  return (
-    <figure className={s.tile} style={{ ['--i' as string]: index }}>
-      <div ref={el} className={s.tileFrame} data-proxy={`useAsset("${id}-1600.jpg")`} data-status={status}>
-        <span className={`${s.tileStatus} t-label`}>{status}</span>
-      </div>
-      <figcaption className={`${s.tileCaption} t-label`}>
-        <span>{String(index + 1).padStart(2, '0')}</span>
-        <span className="fg-3">{images[id].credit}</span>
-      </figcaption>
-      {hasSmoothScrollbar && (
-        <UseCanvas>
-          <TileScene track={el as RefObject<HTMLElement>} url={large(id)} />
-        </UseCanvas>
-      )}
-    </figure>
-  )
-}
-
-function TileScene({ track, url }: { track: RefObject<HTMLElement>; url: string }) {
-  return (
-    <ScrollScene track={track as any}>
-      {(props) => (
-        <Suspense fallback={null}>
-          <TileImage url={url} {...props} />
-        </Suspense>
-      )}
-    </ScrollScene>
-  )
-}
-
-function TileImage({ url, ...props }: any) {
-  const texture = useAsset<Texture>(url)
-  if (!texture) return null
-  return (
-    <ImagePlane
-      texture={texture}
-      revealMode="dissolve"
-      parallax={0.08}
-      revealDelay={0}
-      revealDuration={1.4}
-      {...props}
-    />
-  )
-}
-
-/* 06.3 Timeline -------------------------------------------------------------------------------------------------- */
+/* 06.2 Timeline -------------------------------------------------------------------------------------------------- */
 
 type Row = { label: string; start: number; end: number }
 type Event = { t: number; label: string }
@@ -228,7 +127,7 @@ function TimelineSection() {
   const x = (t: number) => `${(t / span) * 100}%`
   return (
     <Section
-      index="06.3"
+      index="06.2"
       title="The first second"
       api={['assetsReady()', 'compileScene()', 'onReady']}
       demo={
@@ -252,7 +151,12 @@ function TimelineSection() {
             </div>
             <div className={s.events}>
               {events.map((e, i) => (
-                <span key={e.label} className={s.event} style={{ left: x(e.t), ['--i' as string]: i }}>
+                <span
+                  key={e.label}
+                  className={s.event}
+                  data-end={e.t / span > 0.6}
+                  style={{ left: x(e.t), ['--i' as string]: i }}
+                >
                   <span>
                     {e.label} {Math.round(e.t)}
                   </span>

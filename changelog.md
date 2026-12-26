@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Coding agents
+  - New: the package ships an agent skill (`skills/r3f-scroll-rig`): setup for Vite and Next.js, which component to use, examples to copy, and what goes wrong with the cause and the fix. The examples run in the browser test suite.
+  - New: `skills/r3f-scroll-rig/scripts/check-scroll.mjs` scrolls a page like a finger or a wheel, and compares every screen the browser shows with the same position at rest. It reports meshes that lag, jump or blink, and saves the worst screens.
+  - New: `docs/` is part of the package.
+  - Docs: every example in the README parses now. New section on fallbacks without WebGL: `styles`, `@14islands/r3f-scroll-rig/css`, `onError`, the classes on `<html>`. Fixed: `toneMapped` (was `toneMapping`), the defaults of `inViewportMargin` and `rootMargin`, and when `useTracker` measures again. The advice to turn WebGL off on phones is gone.
 - `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
   - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
   - Assets go through R3F's `useLoader` cache, so `useLoader`, `useTexture`, `useKTX2` and `useGLTF` get the preloaded object without a second request.
@@ -26,7 +31,11 @@
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+  - New: `scrollWithPage` keeps meshes on their DOM elements during native scrolling (touch, keyboard, dragging the scrollbar). The browser scrolls the page before the main thread draws the meshes, so on a fixed canvas they trail behind: up to 100px in our tests with 60ms frames. With `scrollWithPage` the canvas is part of the page and sits at the scroll position it was drawn for, so the browser moves both together.
+  - New: `holdCanvas(owner, { start, end })` holds a `scrollWithPage` canvas still together with a `position: sticky` element. The browser stops and releases both at once, so meshes don't jump at the edges of the sticky section.
+  - New: `overscan` draws the canvas past the top and bottom of the viewport, a fraction of its height, so a fast flick with `scrollWithPage` doesn't show the canvas edge. `useWindowSize`, trackers, viewports, scissors, the sticky and parallax powerups and pointer events (`eventPrefix="client"`) account for it.
 - `UseCanvas` / `useCanvas`
+  - Fix: with R3F 9 and `frameloop="demand"`, a tunneled prop that the child uses in an effect (to set a uniform, for instance) didn't show until the next scroll. R3F 9 only requests a frame for props it applies to three.js objects itself. Changing the canvas children now requests one.
   - Fix: with several users of one `id` (a mesh pre-rendered in the `GlobalCanvas` children plus one on each page), the props of whichever user updated last won. A re-render of the pre-rendered user (a new `track={{}}`) took the mesh away from the page, and on a direct page load the canvas mounted last and its user won from the start. Each user now keeps its own props: users on the page override users inside the canvas, then the most recently mounted user wins. See "Render Props" under `UseCanvas` in `docs/api.md`.
   - Fix: a new user of an already mounted `id` passes its props to the child in the same commit. Before, it waited for the next effect.
   - The store's `renderToCanvas`, `updateCanvas` and `removeFromCanvas` take an optional user instance. Calls without one act on the newest user, as before.
@@ -58,6 +67,7 @@
   - Perf: all hook instances share one ResizeObserver instead of one per tracker, and it's no longer recreated on every resize.
 - `useImageAsTexture`
   - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
+  - Fix: two `<img>` with identical props (the same photo twice on a page) crashed the canvas with "Maximum call stack size exceeded". The cache key was compared with a deep equal, which followed the first image into React's fiber tree.
 
 ## v8.15.0
 

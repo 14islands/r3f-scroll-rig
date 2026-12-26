@@ -1,15 +1,15 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { EffectComposer } from '@react-three/postprocessing'
-import { Color } from 'three'
+import type { Color } from 'three'
 
+import { invalidate } from './invalidate'
 import { FinishEffect, CurtainEffect, PrintEffect } from './effects'
 import { motion } from './motion'
-import { palette, stage } from './stage'
+import { stage } from './stage'
 import { useUI } from '../hooks/useUI'
 
 const MODES = { none: 0, halftone: 1, dither: 2, pixel: 3 } as const
-const bg = new Color()
 
 /**
  * Post processing for the whole GlobalCanvas.
@@ -33,20 +33,21 @@ export function Post() {
   useEffect(() => {
     print.uniforms.get('uMode')!.value = MODES[mode]
     print.uniforms.get('uAmount')!.value = amount
+    // uniforms are plain objects: R3F can't see this change, and nothing else may be asking for frames
+    invalidate()
   }, [mode, amount, print])
 
   useEffect(() => () => [finish, curtain, print].forEach((e) => e.dispose()), [finish, curtain, print])
 
   useFrame(({ gl }) => {
     // page background: the clear color follows the theme of the current chapter
-    bg.copy(palette.paper).lerp(palette.ink, stage.dark)
-    gl.setClearColor(bg, 1)
+    gl.setClearColor(stage.bg, 1)
 
     finish.uniforms.get('uVelocity')!.value = motion.norm
-    finish.uniforms.get('uGrain')!.value = 0.06 + stage.dark * 0.03
+    finish.uniforms.get('uGrain')!.value = 0.055
 
     curtain.uniforms.get('uProgress')!.value = stage.curtain
-    ;(curtain.uniforms.get('uColor')!.value as Color).copy(palette.paper).lerp(palette.ink, stage.curtainDark)
+    ;(curtain.uniforms.get('uColor')!.value as Color).copy(stage.curtainColor)
   }, -1)
 
   return (

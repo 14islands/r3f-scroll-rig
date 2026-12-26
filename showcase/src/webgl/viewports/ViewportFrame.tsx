@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useRef, type ComponentType, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { UseCanvas, ViewportScrollScene, useScrollRig } from '@14islands/r3f-scroll-rig'
 import type { ViewportScrollSceneChildProps } from '@14islands/r3f-scroll-rig'
 import { usePageTransition } from '@14islands/react-page-transitions'
 import { VIEWPORT_PRIORITY } from '../../canvas/Post'
+import s from './ViewportFrame.module.css'
 
 export type ViewportContentProps = ViewportScrollSceneChildProps & { visible: boolean; [key: string]: any }
 
@@ -48,8 +48,8 @@ export function ViewportFrame({
   return (
     <div
       ref={el}
-      className={className}
-      style={{ position: 'relative', aspectRatio: String(ratio), touchAction: 'pan-y', ...style }}
+      className={[s.frame, className].filter(Boolean).join(' ')}
+      style={{ aspectRatio: String(ratio), ...style }}
       data-proxy={label ?? 'ViewportScrollScene'}
     >
       {children}
@@ -82,33 +82,7 @@ function ViewportCanvas({ track, content: Content, margin, orthographic, camera,
       hud
       inViewportMargin="10%"
     >
-      {(state) => (
-        <>
-          <SyncPortalSize scale={state.scale} />
-          <Content {...state} {...props} visible={visible} />
-        </>
-      )}
+      {(state) => <Content {...state} {...props} visible={visible} />}
     </ViewportScrollScene>
   )
-}
-
-/**
- * Workaround for React Three Fiber 9: a portal takes the `size` it's created with and only updates it when the root
- * store changes. ViewportScrollScene creates its portal before its tracker has measured the element, so a viewport
- * mounted after the canvas keeps a size of 0 × 0 and its camera can't fit the element. This writes the measured size
- * into the portal's own store, where the rig's camera reads it.
- */
-function SyncPortalSize({ scale }: { scale: ArrayLike<number> }) {
-  const set = useThree((s) => s.set)
-  const size = useThree((s) => s.size)
-  const { scaleMultiplier } = useScrollRig()
-  const width = scale[0] / scaleMultiplier
-  const height = scale[1] / scaleMultiplier
-  useLayoutEffect(() => {
-    if (!width || !height) return
-    if (Math.abs(size.width - width) > 0.5 || Math.abs(size.height - height) > 0.5) {
-      set({ size: { ...size, width, height } })
-    }
-  }, [width, height, size])
-  return null
 }

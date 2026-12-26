@@ -5,7 +5,7 @@ import { Vector4 } from 'three'
 import type { WebGLRenderer, Scene, Camera, Mesh } from 'three'
 import { GlobalCanvas, useCanvasStore } from '@14islands/r3f-scroll-rig'
 
-import { rig as core, param, num } from './harness-core'
+import { rig as core, param, num, bool } from './harness-core'
 
 export * from './harness-core'
 
@@ -369,6 +369,9 @@ export function TestCanvas({ children, gl: glProps, ...props }: GlobalCanvasProp
       frameloop={frameloop}
       gl={{ antialias: false, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true, ...(glProps as any) }}
       style={{ pointerEvents: 'none' }}
+      // any scenario: ?overscan=0.25, ?page
+      overscan={num('overscan')}
+      scrollWithPage={bool('page')}
       onError={(e: any) => {
         rig.event('canvas-error', { message: String(e?.message || e) })
         rig.ready = true

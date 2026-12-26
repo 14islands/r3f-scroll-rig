@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { invalidate } from '@react-three/fiber'
 import { styles, useCanvas, useCanvasStore } from '@14islands/r3f-scroll-rig'
 
+import { invalidate } from '../canvas/invalidate'
 import { Page } from '../components/chapter/Page'
 import { ChapterHero } from '../components/chapter/ChapterHero'
 import { NextChapter } from '../components/chapter/NextChapter'
@@ -11,6 +11,7 @@ import f from '../components/Figure.module.css'
 import { Segmented } from '../components/demo/Segmented'
 import { frames, onFrame } from '../canvas/stage'
 import { useUI, type PostEffect } from '../hooks/useUI'
+import { Print } from './rendering/Print'
 import { chapterByPath } from '../data/chapters'
 import { images, small, srcSet, type ImageId } from '../data/images'
 import type { ImageSettings } from '../webgl/ImagePlane'
@@ -25,6 +26,7 @@ export function RenderingPage() {
   return (
     <Page>
       <ChapterHero chapter={chapter} />
+      <Print />
       <DemandSection />
       <PostSection />
       <TunnelSection />
@@ -62,7 +64,7 @@ function DemandSection() {
   return (
     <Section
       index="05.1"
-      title="Idle means idle"
+      title="Drawn on request"
       api={['frameloop="demand"', 'invalidate()', 'requestRender()']}
       demo={
         <div className={`${s.demand} grid`}>
