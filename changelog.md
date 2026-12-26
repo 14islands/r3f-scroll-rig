@@ -79,6 +79,11 @@
 - `useImageAsTexture`
   - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
   - Fix: two `<img>` with identical props (the same photo twice on a page) crashed the canvas with "Maximum call stack size exceeded". The cache key was compared with a deep equal, which followed the first image into React's fiber tree.
+- Package
+  - Fix: TypeScript found no types for `@14islands/r3f-scroll-rig/scrollbar` (TS7016 with `moduleResolution: "bundler"`, TS2307 with `"node10"`). The `./scrollbar` export pointed `types` at `dist/scrollbar/index.d.ts`, but the build emits `dist/src/scrollbar/index.d.ts`. (#61)
+  - Fix: `scrollbar/package.json` and `powerups/package.json`, read by resolvers that ignore `exports`, pointed `main` and `module` at files the build doesn't emit. Their own `exports` fields pointed inside their folders and are removed: only the root `exports` applies.
+  - Known issue: with `moduleResolution: "node16"` or `"nodenext"` no entry is typed. The `.d.ts` files use relative imports without extensions, and their types are ESM-only.
+  - Tests: `yarn test:package` packs the package and type-checks every entry from the tarball with the `bundler` and `node10` resolutions. It also checks that every path in the manifests is in the package. Runs in CI.
 
 ## v8.15.0
 

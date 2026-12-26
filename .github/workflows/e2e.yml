@@ -24,6 +24,9 @@ jobs:
       - run: npx -p typescript@5 tsc --noEmit -p .
       - run: npx -p typescript@5 tsc -p test/e2e
 
+      # types and file paths of every entry, as an app resolves them from the packed tarball
+      - run: yarn test:package
+
       # Chromium renders WebGL with SwiftShader (CPU), no GPU needed
       - run: npx playwright install --with-deps chromium
 

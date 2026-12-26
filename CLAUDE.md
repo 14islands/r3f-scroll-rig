@@ -25,6 +25,7 @@ yarn test:e2e preloader              # specs matching a file name; -g "title" fo
 yarn test:e2e:dist                   # same specs against the built dist/
 npx -p typescript@5 tsc --noEmit -p .   # type-check the library
 npx -p typescript@5 tsc -p test/e2e     # type-check the tests
+yarn test:package                    # type-check every entry from the packed tarball (bundler, node10)
 ```
 
 The repo's TypeScript 4.9 can't parse the `@types/three` drei installs: always type-check with TypeScript 5 as above.
