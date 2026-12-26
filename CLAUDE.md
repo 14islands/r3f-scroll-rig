@@ -100,16 +100,20 @@ Agents build sites from `docs/api.md` and the skill, and copy what's in there wo
   skips it with `frameloop="demand"`.
 - Touch scrolls on the browser's own thread, and JavaScript is always a frame late. Which canvas is right depends on what the
   mesh should do:
-  - Follows an element: the canvas has to travel with the page (`scrollWithPage`). On a fixed canvas it lags.
+  - Follows an element: the canvas has to travel with the page (`scrollWithPage="touch"`). On a fixed canvas it lags.
+  - Backgrounds and page transitions only: the fixed canvas. It's the default and sites depend on it, also with
+    `SmoothScrollbar enabled={false}`. Never turn `scrollWithPage` on by default.
   - Stands still on screen: the browser has to hold it. Drawn into a canvas that travels, it jumps back and forth in every
-    frame. For a scene in a `position: sticky` section that's `holdCanvas()`. For a picture behind moving openings it's an
-    `<img>` with `position: sticky`, with holes in the canvas if the canvas covers it (`showcase/src/pages/tracking/Windows.tsx`).
+    frame. For a scene in a `position: sticky` section that's `useStickyScene()` or `StickyScrollScene`, for a page
+    transition `holdCanvas()`. For a picture behind moving openings it's an `<img>` with `position: sticky`, with holes in the canvas if the canvas covers it (`showcase/src/pages/tracking/Windows.tsx`).
   - Code that computes "stand still" from the scroll position looks right on a desktop, where Lenis scrolls. Always check
     such a section with a touch swipe.
-- `holdCanvas()` needs its range when the section is measured, before the page gets there. Don't toggle `scrollWithPage` or
+- `holdCanvas()` needs its range when the section is measured, before the page gets there. `useStickyScene()` does that. Code
+  that measures sticky elements belongs in `src/utils/measureSticky.ts`. Don't toggle `scrollWithPage` or
   the canvas' `position` during a scroll: the browser rebuilds the layer, and the page shows without it for some frames
   (the white blink). The page behind the canvas has the canvas' background color, so a late frame doesn't flash.
 - `position: sticky` needs `overflow: clip` around it, `hidden` turns it off. A clipped box that sticks out of the screen
   still makes the page wider on phones: clip its parent with `overflow-x: clip`.
-- `hasSmoothScrollbar` stays true when WebGL fails. Whether there's a canvas is `isCanvasAvailable`.
+- `hasSmoothScrollbar` stays true when WebGL fails. Whether there's a canvas is `isCanvasAvailable`, which is also false
+  while the WebGL context is lost (`src/components/ContextLoss.tsx`). The R3F loop goes on then, and Lenis with it.
 - Scenes outlive their DOM elements by a frame or two when a page unmounts: check refs in `useFrame`.

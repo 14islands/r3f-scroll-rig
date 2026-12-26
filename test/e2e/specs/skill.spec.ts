@@ -50,19 +50,8 @@ async function open(page: Page) {
 
 const scrollTo = (page: Page, y: number) => page.evaluate((y) => window.scrollTo(0, y), y)
 
-async function check(page: Page) {
-  await open(page)
-
-  // WebGLImage: the mesh fills the element, and the <img> is hidden
-  const image = (await page.locator('.image').boundingBox())!
-  const [top, bottom] = [(await find(page, RED))!, (await find(page, BLUE))!]
-  expect(Math.abs(top.top - image.y)).toBeLessThanOrEqual(1.5)
-  expect(Math.abs(top.left - image.x)).toBeLessThanOrEqual(1.5)
-  expect(Math.abs(bottom.bottom - image.y - image.height)).toBeLessThanOrEqual(1.5)
-  expect(Math.abs(bottom.right - image.x - image.width)).toBeLessThanOrEqual(1.5)
-  await expect(page.locator('.image img')).toHaveCSS('visibility', 'hidden')
-
-  // PinnedScene: centered on the pinned element before, during and after it sticks, moving with the progress
+/** PinnedScene: centered on the pinned element before, during and after it sticks, moving with the progress */
+async function checkPinned(page: Page) {
   const { height, width } = page.viewportSize()!
   const start = await page.evaluate(() => {
     const area = document.querySelector('#title')!.closest('section')!
@@ -87,7 +76,24 @@ async function check(page: Page) {
       })
       .toBeLessThanOrEqual(2)
   }
+}
 
+async function check(page: Page) {
+  await open(page)
+
+  // WebGLImage: the mesh fills the element, and the <img> is hidden
+  const image = (await page.locator('.image').boundingBox())!
+  const [top, bottom] = [(await find(page, RED))!, (await find(page, BLUE))!]
+  expect(Math.abs(top.top - image.y)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(top.left - image.x)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(bottom.bottom - image.y - image.height)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(bottom.right - image.x - image.width)).toBeLessThanOrEqual(1.5)
+  await expect(page.locator('.image img')).toHaveCSS('visibility', 'hidden')
+
+  await checkPinned(page)
+  await page.evaluate(() => window.__rig.set({ ownCamera: true }))
+  await checkPinned(page)
+  const { height } = page.viewportSize()!
   // ModelViewer: draws in its element, and new props reach the canvas
   await page.locator('#model').evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await expect.poll(() => find(page, RED)).not.toBeNull()

@@ -9,9 +9,9 @@ const HEIGHT = 700
 
 test.use({ viewport: { width: WIDTH, height: HEIGHT }, hasTouch: true, isMobile: true })
 
-type Shot = { dom: number[]; gl: number[] }
+type Shot = { dom: number[]; gl: number[]; background: number[] }
 
-/** Drag a finger up the screen, let go, and return the edges of the DOM and GL halves in every frame on screen */
+/** Drag a finger up the screen, let go, and return the edges of the DOM and GL halves (and `background`) in every frame on screen */
 async function swipe(page: Page, from = HEIGHT - 100, to = 40): Promise<Shot[]> {
   const cdp = await page.context().newCDPSession(page)
   const images: string[] = []
@@ -51,13 +51,13 @@ async function swipe(page: Page, from = HEIGHT - 100, to = 40): Promise<Shot[]> 
           const rows: number[] = []
           let inside = false
           for (let y = 0; y < img.height; y++) {
-            const on = px[y * 4 + channel] > 200 && px[y * 4 + (1 - channel)] < 80
+            const on = px[y * 4 + channel] > 200 && px[y * 4 + ((channel + 1) % 3)] < 80
             if (on !== inside) rows.push(y / scale)
             inside = on
           }
           return rows
         }
-        shots.push({ dom: edges(100, 1), gl: edges(220, 0) })
+        shots.push({ dom: edges(100, 1), gl: edges(220, 0), background: edges(340, 2) })
       }
       return shots
     },
@@ -133,6 +133,64 @@ test('holdCanvas: the canvas stops and starts together with a sticky section', a
   expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
 })
 
+for (const [name, params] of [
+  ['StickyScrollScene', { via: 'scene' }],
+  ['useStickyScene with several meshes', { via: 'meshes' }],
+  ['useStickyScene with a ViewportScrollScene', { via: 'viewport' }],
+] as const) {
+  test(`${name} holds the canvas by itself`, async ({ rig }) => {
+    await rig.open('sticky', { ...params, page: true, overscan: 0.25, frameMs: 50 })
+    await rig.waitIdle()
+    const shots = await swipeOverEdges(rig.page, (y) => rig.scrollTo(y, { immediate: true }))
+    expect(shots.length).toBeGreaterThan(16)
+    expect(shots.filter((shot) => shot.dom.length && !shot.gl.length)).toEqual([])
+    expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
+  })
+}
+
+test('useStickyScene only to hold the canvas, for a mesh that places itself', async ({ rig }) => {
+  await rig.open('touch', { page: true, overscan: 0.25, frameMs: 50, sticky: true, hold: 'hook' })
+  await rig.waitIdle()
+  const shots = await swipeOverEdges(rig.page, (y) => rig.scrollTo(y, { immediate: true }))
+  expect(shots.filter((shot) => shot.dom.length && !shot.gl.length)).toEqual([])
+  expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
+})
+
+test('StickyScrollScene holds the range of its element, and lets go when it unmounts', async ({ rig }) => {
+  await rig.open('sticky', { page: true, overscan: 0.25 })
+  await rig.scrollTo(700, { immediate: true })
+  await rig.waitIdle()
+  // the rail the canvas sticks in: as long as the way the element travels
+  const rail = () =>
+    rig.eval(() => {
+      const canvas = document.querySelector<HTMLElement>('#ScrollRig-canvas')!
+      return {
+        top: scrollY + canvas.parentElement!.getBoundingClientRect().top,
+        travel: canvas.parentElement!.offsetHeight - canvas.offsetHeight,
+      }
+    })
+  expect(await rail()).toEqual({ top: 600 - HEIGHT * 0.25, travel: 1500 })
+  await rig.set({ section: false })
+  await rig.waitIdle()
+  expect((await rail()).travel).toBe(0)
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+  await rig.set({ section: true })
+  await rig.waitIdle()
+  expect((await rail()).travel).toBe(1500)
+})
+
+test('hold={false} leaves the canvas to you', async ({ rig }) => {
+  await rig.open('sticky', { page: true, overscan: 0.25, noHold: true })
+  await rig.scrollTo(700, { immediate: true })
+  await rig.waitIdle()
+  expect(
+    await rig.eval(() => {
+      const canvas = document.querySelector<HTMLElement>('#ScrollRig-canvas')!
+      return canvas.parentElement!.offsetHeight - canvas.offsetHeight
+    })
+  ).toBe(0)
+})
+
 test('without holdCanvas the canvas moves on while a sticky section holds still', async ({ rig }) => {
   await rig.open('touch', { page: true, overscan: 0.25, frameMs: 50, sticky: true })
   await rig.waitIdle()
@@ -167,6 +225,89 @@ test('scrollWithPage can change while the canvas is mounted', async ({ rig }) =>
     expect((await rig.rect('#ScrollRig-canvas')).top).toBeCloseTo(-HEIGHT * 0.25, 0)
     expectAligned(await rig.snapshot(), `scrollWithPage=${page}`)
   }
+})
+
+const canvasStyle = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('#ScrollRig-canvas')!
+    const { top, height } = el.getBoundingClientRect()
+    return { position: getComputedStyle(el).position, top: Math.round(top), height: Math.round(height) }
+  })
+const WITH_PAGE = { position: 'sticky', top: -HEIGHT * 0.25, height: HEIGHT * 1.5 }
+
+// What sites do on phones: no smooth scroll, and frames only when something asks for one
+test('scrollWithPage="touch" on a phone, with SmoothScrollbar disabled and frameloop="demand"', async ({ rig }) => {
+  await rig.open('touch', { page: 'touch', native: true, frameMs: 50 })
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+  const shots: Shot[] = []
+  for (let i = 0; i < 3; i++) shots.push(...(await swipe(rig.page)))
+  // further than the canvas reaches: it would be gone without new frames
+  expect(await rig.eval(() => window.scrollY)).toBeGreaterThan(HEIGHT * 2)
+  expect(shots.length).toBeGreaterThan(24)
+  expect(shots.filter((shot) => shot.dom.length && !shot.gl.length)).toEqual([])
+  expect(Math.max(...shots.map(gap))).toBeLessThanOrEqual(1.5)
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+  expectAligned(await rig.snapshot())
+})
+
+test('scrollWithPage="touch" takes your own overscan', async ({ rig }) => {
+  await rig.open('touch', { page: 'touch', overscan: 0.1 })
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual({ position: 'sticky', top: -HEIGHT * 0.1, height: HEIGHT * 1.2 })
+})
+
+test('scrollWithPage="touch" is decided once: a mouse connected later changes nothing', async ({ rig }) => {
+  await rig.open('touch', { page: 'touch' })
+  await rig.waitIdle()
+  const cdp = await rig.page.context().newCDPSession(rig.page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: false })
+  await expect.poll(() => rig.eval(() => matchMedia('(pointer: coarse)').matches)).toBe(false)
+  await rig.set({ everywhere: true }) // renders again
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+})
+
+test.describe('with a mouse', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: false })
+
+  for (const overscan of [undefined, 0.4]) {
+    test(`scrollWithPage="touch" leaves the canvas fixed, overscan ${overscan}`, async ({ rig }) => {
+      await rig.open('touch', { page: 'touch', ...(overscan ? { overscan } : {}) })
+      await rig.waitIdle()
+      expect(await canvasStyle(rig.page)).toEqual({ position: 'fixed', top: 0, height: 720 })
+      const frames = await rig.record(() => rig.wheel(400, { times: 3 }), { align: true })
+      expectAligned(frames)
+    })
+  }
+})
+
+test('without a SmoothScrollbar the canvas still stays on screen', async ({ rig }) => {
+  await rig.open('touch', { page: 'touch', bare: true })
+  await rig.waitIdle()
+  for (let i = 0; i < 2; i++) await swipe(rig.page)
+  expect(await rig.eval(() => window.scrollY)).toBeGreaterThan(HEIGHT)
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+})
+
+test('a fixed canvas (default) holds a background still, with SmoothScrollbar disabled', async ({ rig }) => {
+  await rig.open('touch', { native: true, background: true, frameMs: 50 })
+  await rig.waitIdle()
+  const fixed = { position: 'fixed', top: 0, height: HEIGHT }
+  expect(await canvasStyle(rig.page)).toEqual(fixed)
+  const before = await rig.frameCount()
+  const shots = await swipe(rig.page)
+  expect(await rig.eval(() => window.scrollY)).toBeGreaterThan(400)
+  expect(await rig.frameCount()).toBeGreaterThan(before + 8)
+  expect(shots.length).toBeGreaterThan(8)
+  for (const { background } of shots) expect(background).toEqual([250, 450])
+  await rig.waitIdle()
+  expect(await canvasStyle(rig.page)).toEqual(fixed)
+  expect(await rig.eval(() => document.body.style.position)).toBe('')
+  expectAligned(await rig.snapshot())
 })
 
 test('taps hit the mesh under the finger with overscan', async ({ rig }) => {

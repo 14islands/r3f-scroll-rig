@@ -63,7 +63,7 @@ Before you work on WebGL or scrolling, read node_modules/@14islands/r3f-scroll-r
 
 2. Add `<SmoothScrollbar/>` to your layout. In order to perfectly match WebGL objects and DOM content, the browser scroll position needs to be animated on the main thread.
 
-3. Phones scroll without waiting for the main thread. Read <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>, or start from [SiteCanvas.tsx](skills/r3f-scroll-rig/examples/SiteCanvas.tsx), which has the settings for it.
+3. Phones scroll without waiting for the main thread. If meshes take the place of elements there, pass `scrollWithPage="touch"` to `GlobalCanvas`. For backgrounds and page transitions keep the fixed canvas, the default. See <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>, or start from [SiteCanvas.tsx](skills/r3f-scroll-rig/examples/SiteCanvas.tsx), which has the settings for it.
 
 <details open>
 <summary>Next.js, App Router</summary>
@@ -327,7 +327,7 @@ useEffect(() => {
   <summary>Performance tips</summary>
 
 - Use CSS animations whenever possible instead of JS for maximum smoothness
-- On phones, meshes trail behind the page unless the canvas scrolls with it. Use `scrollWithPage` and `overscan`, see <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>.
+- On phones, meshes trail behind the page unless the canvas scrolls with it. Use `scrollWithPage="touch"`, see <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>.
 - Make sure you [read, understand and follow all performance recomendations](https://docs.pmnd.rs/react-three-fiber/advanced/pitfalls) associated with `React` and `three`:
 
 </details>

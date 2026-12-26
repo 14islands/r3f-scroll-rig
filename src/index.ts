@@ -12,6 +12,7 @@ export { useScrollRig } from './hooks/useScrollRig'
 export { useCanvas } from './hooks/useCanvas'
 export { useScrollbar } from './scrollbar/useScrollbar'
 export { useTracker } from './hooks/useTracker'
+export { useStickyScene } from './hooks/useStickyScene'
 export { useWindowSize } from './hooks/useWindowSize'
 
 // Utils hooks
@@ -48,4 +49,4 @@ export const styles = {
 export { useCanvasStore } from './store'
 
 // Types
-export type { ScrollState } from './hooks/useTrackerTypes'
+export type { ScrollState, Tracker, StickyTracker, StickySceneOptions } from './hooks/useTrackerTypes'

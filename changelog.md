@@ -31,6 +31,10 @@
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+  - Fix: when the browser took the WebGL context away (phones do it to pages in the background), the canvas went empty and the elements it replaces stayed hidden. `isCanvasAvailable` is now `false` until the context is back, and elements hidden with the rig's CSS classes show. Smooth scroll goes on with the same Lenis, and children of `GlobalCanvas` stay mounted.
+  - Fix: after the context came back, the canvas stayed empty until the next scroll with `frameloop="demand"`. A frame is now requested.
+  - New: `scrollWithPage="touch"` turns `scrollWithPage` on for touch devices only, with an `overscan` of 0.25 unless you set your own. The device is read once, before the first frame, and it works with server rendering. `scrollWithPage` stays off by default.
+  - Fix: with `scrollWithPage` and no `SmoothScrollbar` on the page, native scrolling requested no frames with `frameloop="demand"`, and the canvas scrolled off the screen. It now requests them itself.
   - New: `scrollWithPage` keeps meshes on their DOM elements during native scrolling (touch, keyboard, dragging the scrollbar). The browser scrolls the page before the main thread draws the meshes, so on a fixed canvas they trail behind: up to 100px in our tests with 60ms frames. With `scrollWithPage` the canvas is part of the page and sits at the scroll position it was drawn for, so the browser moves both together.
   - New: `holdCanvas(owner, { start, end })` holds a `scrollWithPage` canvas still together with a `position: sticky` element. The browser stops and releases both at once, so meshes don't jump at the edges of the sticky section.
   - New: `overscan` draws the canvas past the top and bottom of the viewport, a fraction of its height, so a fast flick with `scrollWithPage` doesn't show the canvas edge. `useWindowSize`, trackers, viewports, scissors, the sticky and parallax powerups and pointer events (`eventPrefix="client"`) account for it.
@@ -50,9 +54,16 @@
   - Fix: TypeScript: unknown props are allowed.
 - `GlobalRenderer`
   - Fix: when the last visible mesh hid (offscreen, or an inactive persistent mesh), its last image stayed on the canvas. One more frame is now rendered to clear it.
+- `useStickyScene`
+  - New: tracks an element that is `position: sticky`, or inside of one. Gives its position on screen and `scrollState.pinned`, 0 when it sticks and 1 when it lets go, and holds a `scrollWithPage` canvas in between. Pass the result as `tracker` to a `ViewportScrollScene` for a pinned scene with its own camera, or to a `ScrollScene` for each mesh of a pinned section.
+  - New: `ScrollScene` and `ViewportScrollScene` take a `tracker`.
 - `useScrollRig`
   - Fix: TypeScript: `reflowCompleted` was returned but missing from the type.
 - `StickyScrollScene`
+  - New: holds a `scrollWithPage` canvas itself while the element sticks, and lets go when it unmounts. `hold={false}` turns it off. Remove your own `holdCanvas()` for the section.
+  - New: `scrollState.pinned`, 0 when the element sticks and 1 when it lets go. `scrollState.progress` is still the progress of the parent.
+  - New: `track` can be an element inside of the sticky one.
+  - Fix: the mesh was off, or not drawn at all, when the parent had no `position`, was `position: absolute` with a `top`, or had padding or other content above the sticky element. All of these work now, and the parent doesn't need a `position` anymore.
   - Fix: the mesh was centered on the parent horizontally. It now follows the sticky element's horizontal offset.
 - `WebGLImage`
   - Fix: the mesh ignored the `scale` prop and rendered 1x1px.

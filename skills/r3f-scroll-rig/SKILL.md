@@ -12,7 +12,7 @@ Two consequences decide most of the code:
 - Components live in two React trees. What's inside `<UseCanvas>` is moved to the canvas and rendered there. It doesn't see your component's new state or your React contexts.
 - Two things scroll: the page and the canvas. When they disagree for a frame, you see lag, jumps or blinks. Type checks, unit tests and screenshots at rest don't show it. Run the check at the end of this file.
 
-This text matches the version it ships with. `holdCanvas`, `scrollWithPage` and `overscan` came after `9.0.0-next.2`: if `grep holdCanvas node_modules/@14islands/r3f-scroll-rig/dist/src/index.d.ts` finds nothing, the touch parts don't apply and meshes trail behind the page on phones. Tell the user.
+This text matches the version it ships with. `scrollWithPage`, `useStickyScene` and `holdCanvas` came after `9.0.0-next.2`: if `grep useStickyScene node_modules/@14islands/r3f-scroll-rig/dist/src/index.d.ts` finds nothing, the touch parts don't apply and meshes trail behind the page on phones. Tell the user.
 
 ## Order of work
 
@@ -27,7 +27,7 @@ This text matches the version it ships with. `holdCanvas`, `scrollWithPage` and 
 npm i @14islands/r3f-scroll-rig @react-three/fiber three
 ```
 
-Copy `examples/SiteCanvas.tsx`. It imports the CSS, picks touch settings, respects reduced motion, and shows the HTML again when a phone takes WebGL away. Then put the page above the canvas:
+Copy `examples/SiteCanvas.tsx`. It imports the CSS, picks touch settings and respects reduced motion. Then put the page above the canvas:
 
 ```tsx
 'use client'
@@ -48,6 +48,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 - Next.js App Router: render `Shell` in `app/layout.tsx`. Every file that imports the rig starts with `'use client'`.
 - Next.js Pages Router: render `Shell` in `_app`.
 
+Pick the canvas for phones once, by what it draws there:
+
+- Meshes in the place of elements: `scrollWithPage="touch"`, as in the example.
+- Only backgrounds, transitions and other things that stand still on screen: leave it out. The canvas is fixed to the window then, and there's nothing to sync. This is also the choice if the user wants native scroll and no mesh on elements on phones.
+
+`SmoothScrollbar` stays mounted in both. To turn smooth scroll off, pass `enabled={false}`: the trackers get the scroll position from it.
+
 Backgrounds: the canvas is behind the page, so an opaque background on a section covers its meshes. Put the page color on `<body>`, leave the wrapper and any section with a mesh transparent.
 
 ## Which component
@@ -56,7 +63,7 @@ Backgrounds: the canvas is behind the page, so an opaque background on a section
 | --- | --- | --- |
 | An image, a plane or a shader in the place of an element | `ScrollScene` | `examples/WebGLImage.tsx` |
 | A 3D object with its own camera, lights or controls | `ViewportScrollScene` | `examples/ModelViewer.tsx` |
-| A section that stays on screen while the page scrolls | `position: sticky` and `holdCanvas()` | `examples/PinnedScene.tsx` |
+| A section that stays on screen while the page scrolls | `position: sticky` and `useStickyScene` | `examples/PinnedScene.tsx` |
 | A photo that stands still behind moving openings | CSS, no WebGL | `examples/Openings.tsx` |
 | DOM that reacts to its scroll position, without WebGL | `useTracker` | `docs/api.md` |
 | A background behind every page | a child of `GlobalCanvas` | `docs/api.md`, "Children as render function" |
@@ -88,7 +95,8 @@ Create the tracked `ref` in the DOM component and pass it down. Define scene com
 
 **Meshes lag, jump or blink on a phone.** The browser scrolls touch pages without waiting for JavaScript. With `scrollWithPage` the canvas is part of the page and travels with it. Whatever should stand still on screen now needs the opposite, and the browser has to do it, because any script comes a frame late:
 
-- A pinned scene: `holdCanvas(owner, { start, end })`, set when the section is measured, long before the page gets there.
+- A pinned scene: `StickyScrollScene` or `useStickyScene()`. They hold the canvas while the element sticks. `scrollState.pinned` goes from 0 to 1 in that time.
+- A page transition: `holdCanvas('transition', true)`, and `false` when it's over.
 - A still picture behind moving openings: an `<img>` with `position: sticky`, see `examples/Openings.tsx`. Drawn into the canvas, it jumps in every frame.
 - Never switch `scrollWithPage` while the page scrolls. The browser rebuilds the layer and the canvas blinks.
 - `<body>` gets the canvas' background color. A fast flick can outrun the canvas, and that's what shows.

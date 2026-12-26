@@ -14,12 +14,12 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../..')
-const outdir = path.join(here, '.out')
 const port = Number(process.env.E2E_PORT || 4173)
+const outdir = path.join(here, '.out', String(port)) // several servers can run next to each other
 const target = process.env.RIG_TARGET || 'src'
 const watch = process.argv.includes('--watch')
 
@@ -141,6 +141,35 @@ if (watch) {
   await ctx.watch()
 } else {
   await esbuild.build(options)
+}
+
+// The /ssr page: the same component for node and for the browser. React in development mode reports hydration mismatches
+let ssr = null
+async function buildSsr() {
+  const shared = {
+    ...options,
+    entryPoints: { ssr: path.join(here, 'fixtures/ssr.tsx') },
+    define: { 'process.env.NODE_ENV': '"development"' },
+    metafile: false,
+    plugins: [rigPlugin],
+  }
+  const node = {
+    stdin: {
+      contents: `import { renderToString } from 'react-dom/server'
+        import { createElement } from 'react'
+        import { App } from ${JSON.stringify(path.join(here, 'fixtures/ssr.tsx'))}
+        export const html = () => renderToString(createElement(App))`,
+      resolveDir: here,
+    },
+    entryPoints: undefined,
+    outdir: undefined,
+    outfile: path.join(outdir, 'node/ssr.cjs'),
+    platform: 'node',
+    format: 'cjs',
+  }
+  await Promise.all([esbuild.build(shared), esbuild.build({ ...shared, ...node })])
+  const { default: module } = await import(pathToFileURL(node.outfile).href)
+  return module.html()
 }
 
 // ---------------------------------------------------------------------------
@@ -338,7 +367,7 @@ async function sendAsset(req, res, url, type, body) {
   res.end()
 }
 
-const page = (script) => `<!doctype html>
+const page = (script, html = '') => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -352,7 +381,7 @@ const page = (script) => `<!doctype html>
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">${html}</div>
     <script type="module" src="/${script}.js"></script>
   </body>
 </html>`
@@ -375,6 +404,14 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/' || url.pathname === '/index.html') return send(200, 'text/html', page('app'))
   if (url.pathname === '/scrollbar-only.html') return send(200, 'text/html', page('scrollbar-only'))
+  if (url.pathname === '/ssr') {
+    // built on the first request: most runs don't need it
+    ssr ??= buildSsr()
+    return ssr.then(
+      (html) => send(200, 'text/html', page('ssr', html)),
+      (error) => send(500, 'text/plain', String(error.stack || error))
+    )
+  }
   if (url.pathname === '/__meta') return send(200, 'application/json', JSON.stringify(meta))
   if (url.pathname === '/__versions') return send(200, 'application/json', JSON.stringify(versions))
   const asset = assets[url.pathname] || generated(url)

@@ -41,6 +41,7 @@ interface ScrollRigStore {
   globalPriority: number
   globalClearDepth: boolean
   isCanvasAvailable: boolean
+  isContextLost: boolean
   hasSmoothScrollbar: boolean
   canvasChildren: Record<string, CanvasChild>
   updateCanvas: (key: string, newProps: any, instance?: number) => void
@@ -65,8 +66,11 @@ const useCanvasStore = create<ScrollRigStore>((set) => ({
   globalPriority: config.PRIORITY_GLOBAL,
   globalClearDepth: false,
 
-  // true if WebGL initialized without errors
+  // true if WebGL initialized without errors, and the browser hasn't taken it away since
   isCanvasAvailable: false,
+
+  // true while the browser has taken WebGL away: isCanvasAvailable is false, but the canvas is still mounted
+  isContextLost: false,
 
   // true if <VirtualScrollbar> is currently enabled
   hasSmoothScrollbar: false,
