@@ -32,8 +32,10 @@
   },
   "files": [
     "dist",
+    "docs",
+    "powerups",
     "scrollbar",
-    "powerups"
+    "skills"
   ],
   "scripts": {
     "build": "yarn build-default & yarn build-scrollbar & yarn build-powerups",

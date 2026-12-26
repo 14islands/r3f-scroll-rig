@@ -11,6 +11,7 @@ import canvas from './canvas'
 import transitions from './transitions'
 import preloader from './preloader'
 import touch from './touch'
+import skill from './skill'
 
 export const scenarios: Record<string, ComponentType> = {
   basic,
@@ -25,4 +26,5 @@ export const scenarios: Record<string, ComponentType> = {
   transitions,
   preloader,
   touch,
+  skill,
 }

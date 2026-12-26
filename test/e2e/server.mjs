@@ -87,6 +87,20 @@ const versions = {
   ),
 }
 
+// The examples of the agent skill are written for apps, which don't import React for JSX (the library does) and use a
+// current three.js. The repo's three.js has the old name for the color space chunk
+const examplesPlugin = {
+  name: 'examples',
+  setup(build) {
+    const chunk = Number(versions.three.split('.')[1]) < 154 ? 'encodings_fragment' : 'colorspace_fragment'
+    build.onLoad({ filter: /[\\/]skills[\\/].*\.tsx$/ }, (args) => ({
+      contents:
+        '/** @jsxRuntime automatic */' + fs.readFileSync(args.path, 'utf8').replaceAll('colorspace_fragment', chunk),
+      loader: 'tsx',
+    }))
+  },
+}
+
 let meta = null
 let buildErrors = []
 const capture = {
@@ -117,7 +131,7 @@ const options = {
   alias,
   // overridden packages fall back to the repo's node_modules for everything they don't bring themselves
   nodePaths: [path.join(root, 'node_modules')],
-  plugins: [rigPlugin, capture],
+  plugins: [examplesPlugin, rigPlugin, capture],
   logLevel: 'warning',
 }
 

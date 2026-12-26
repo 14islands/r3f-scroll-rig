@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Coding agents
+  - New: the package ships an agent skill (`skills/r3f-scroll-rig`): setup for Vite and Next.js, which component to use, examples to copy, and what goes wrong with the cause and the fix. The examples run in the browser test suite.
+  - New: `skills/r3f-scroll-rig/scripts/check-scroll.mjs` scrolls a page like a finger or a wheel, and compares every screen the browser shows with the same position at rest. It reports meshes that lag, jump or blink, and saves the worst screens.
+  - New: `docs/` is part of the package.
+  - Docs: every example in the README parses now. New section on fallbacks without WebGL: `styles`, `@14islands/r3f-scroll-rig/css`, `onError`, the classes on `<html>`. Fixed: `toneMapped` (was `toneMapping`), the defaults of `inViewportMargin` and `rootMargin`, and when `useTracker` measures again. The advice to turn WebGL off on phones is gone.
 - `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
   - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
   - Assets go through R3F's `useLoader` cache, so `useLoader`, `useTexture`, `useKTX2` and `useGLTF` get the preloaded object without a second request.
