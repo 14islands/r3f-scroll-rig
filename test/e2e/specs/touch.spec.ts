@@ -133,6 +133,64 @@ test('holdCanvas: the canvas stops and starts together with a sticky section', a
   expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
 })
 
+for (const [name, params] of [
+  ['StickyScrollScene', { via: 'scene' }],
+  ['useStickyScene with several meshes', { via: 'meshes' }],
+  ['useStickyScene with a ViewportScrollScene', { via: 'viewport' }],
+] as const) {
+  test(`${name} holds the canvas by itself`, async ({ rig }) => {
+    await rig.open('sticky', { ...params, page: true, overscan: 0.25, frameMs: 50 })
+    await rig.waitIdle()
+    const shots = await swipeOverEdges(rig.page, (y) => rig.scrollTo(y, { immediate: true }))
+    expect(shots.length).toBeGreaterThan(16)
+    expect(shots.filter((shot) => shot.dom.length && !shot.gl.length)).toEqual([])
+    expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
+  })
+}
+
+test('useStickyScene only to hold the canvas, for a mesh that places itself', async ({ rig }) => {
+  await rig.open('touch', { page: true, overscan: 0.25, frameMs: 50, sticky: true, hold: 'hook' })
+  await rig.waitIdle()
+  const shots = await swipeOverEdges(rig.page, (y) => rig.scrollTo(y, { immediate: true }))
+  expect(shots.filter((shot) => shot.dom.length && !shot.gl.length)).toEqual([])
+  expect(Math.max(...shots.filter((shot) => shot.dom.length).map(gap))).toBeLessThanOrEqual(1.5)
+})
+
+test('StickyScrollScene holds the range of its element, and lets go when it unmounts', async ({ rig }) => {
+  await rig.open('sticky', { page: true, overscan: 0.25 })
+  await rig.scrollTo(700, { immediate: true })
+  await rig.waitIdle()
+  // the rail the canvas sticks in: as long as the way the element travels
+  const rail = () =>
+    rig.eval(() => {
+      const canvas = document.querySelector<HTMLElement>('#ScrollRig-canvas')!
+      return {
+        top: scrollY + canvas.parentElement!.getBoundingClientRect().top,
+        travel: canvas.parentElement!.offsetHeight - canvas.offsetHeight,
+      }
+    })
+  expect(await rail()).toEqual({ top: 600 - HEIGHT * 0.25, travel: 1500 })
+  await rig.set({ section: false })
+  await rig.waitIdle()
+  expect((await rail()).travel).toBe(0)
+  expect(await canvasStyle(rig.page)).toEqual(WITH_PAGE)
+  await rig.set({ section: true })
+  await rig.waitIdle()
+  expect((await rail()).travel).toBe(1500)
+})
+
+test('hold={false} leaves the canvas to you', async ({ rig }) => {
+  await rig.open('sticky', { page: true, overscan: 0.25, noHold: true })
+  await rig.scrollTo(700, { immediate: true })
+  await rig.waitIdle()
+  expect(
+    await rig.eval(() => {
+      const canvas = document.querySelector<HTMLElement>('#ScrollRig-canvas')!
+      return canvas.parentElement!.offsetHeight - canvas.offsetHeight
+    })
+  ).toBe(0)
+})
+
 test('without holdCanvas the canvas moves on while a sticky section holds still', async ({ rig }) => {
   await rig.open('touch', { page: true, overscan: 0.25, frameMs: 50, sticky: true })
   await rig.waitIdle()

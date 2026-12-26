@@ -6,14 +6,16 @@ import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { config } from '../config'
 import { useScrollRig } from '../hooks/useScrollRig'
 import { DebugMesh } from './DebugMesh'
-import { useTracker } from '../hooks/useTracker'
-import type { Tracker } from '../hooks/useTrackerTypes'
+import { NO_ELEMENT, useTracker } from '../hooks/useTracker'
+import type { StickyTracker, Tracker } from '../hooks/useTrackerTypes'
 import { PerspectiveCamera } from './PerspectiveCamera'
 import { OrthographicCamera } from './OrthographicCamera'
 import type { ScrollState } from '../hooks/useTrackerTypes'
 
 interface IViewportScrollScene {
   track: MutableRefObject<HTMLElement>
+  /** follow this instead of `track`, for instance the result of useStickyScene() */
+  tracker?: Tracker
   children: (state: ViewportScrollSceneChildProps) => ReactNode
   margin?: number
   inViewportMargin?: string
@@ -146,6 +148,7 @@ const Viewport = ({
 
 function ViewportScrollScene({
   track,
+  tracker,
   margin = 0, // Margin outside viewport to avoid clipping vertex displacement (px)
   inViewportMargin,
   inViewportThreshold,
@@ -154,11 +157,12 @@ function ViewportScrollScene({
 }: IViewportScrollScene) {
   const [scene] = useState(() => new Scene())
 
-  const { bounds, ...trackerProps } = useTracker(track, {
+  const own = useTracker(tracker ? NO_ELEMENT : track, {
     // with overscan the canvas shows more than the viewport: draw what's there
     rootMargin: inViewportMargin ?? `${config.overscan * 100}%`,
     threshold: inViewportThreshold,
   })
+  const { bounds, area, ...trackerProps } = (tracker || own) as StickyTracker
 
   // From: https://github.com/pmndrs/drei/blob/d22fe0f58fd596c7bfb60a7a543cf6c80da87624/src/web/View.tsx#L80
   const compute = useCallback(

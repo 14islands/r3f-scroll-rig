@@ -8,10 +8,11 @@ import { Openings } from '../../../../skills/r3f-scroll-rig/examples/Openings'
 import { PinnedScene, type PinnedSceneProps } from '../../../../skills/r3f-scroll-rig/examples/PinnedScene'
 import { SiteCanvas } from '../../../../skills/r3f-scroll-rig/examples/SiteCanvas'
 import { WebGLImage } from '../../../../skills/r3f-scroll-rig/examples/WebGLImage'
+import { useControl } from '../harness-core'
 
-function PinnedBox({ width, height, progress }: PinnedSceneProps) {
+function PinnedBox({ width, height, scrollState }: PinnedSceneProps) {
   const mesh = useRef<Mesh>(null!)
-  useFrame(() => mesh.current.position.setX((progress.current - 0.5) * width * 0.5))
+  useFrame(() => mesh.current.position.setX((scrollState.pinned - 0.5) * width * 0.5))
   return (
     <mesh ref={mesh} scale={[width * 0.3, height * 0.2, 1]}>
       <planeGeometry />
@@ -23,6 +24,7 @@ function PinnedBox({ width, height, progress }: PinnedSceneProps) {
 export default function Skill() {
   const page = useRef<HTMLDivElement>(null!)
   const [color, setColor] = useState('#ff0000')
+  const ownCamera = useControl('ownCamera', false)
   return (
     <>
       <style>{`
@@ -34,7 +36,7 @@ export default function Skill() {
       <SiteCanvas page={page} />
       <main ref={page} id="content">
         <WebGLImage src="/assets/split.png" alt="" className="image" />
-        <PinnedScene scene={PinnedBox} length="100vh">
+        <PinnedScene scene={PinnedBox} length="100vh" ownCamera={ownCamera}>
           <h2 id="title">Pinned</h2>
         </PinnedScene>
         <button id="recolor" onClick={() => setColor('#0000ff')}>
