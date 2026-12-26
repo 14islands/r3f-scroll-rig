@@ -1,0 +1,29 @@
+.overlay {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  pointer-events: none;
+}
+.col {
+  position: relative;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-inline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.7s var(--ease-out);
+}
+.col span {
+  position: absolute;
+  top: calc(var(--header) + 4px);
+  left: 4px;
+  color: var(--accent);
+  font-size: 9px;
+}
+.overlay[data-on='true'] .col {
+  transform: none;
+}
+@media (max-width: 800px) {
+  .col:nth-child(n + 7) {
+    display: none;
+  }
+}
