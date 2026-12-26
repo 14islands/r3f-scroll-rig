@@ -7,4 +7,5 @@ yarn-error.log
 test/e2e/.out
 test/e2e/.results
 test/e2e/.report
+test/package/.tmp
 tsconfig.tsbuildinfo

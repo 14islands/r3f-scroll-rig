@@ -30,6 +30,12 @@ jobs:
       - if: matrix.stack == 'min'
         run: npm ci --prefix test/e2e/stacks/min --no-audit --no-fund
 
+      - run: npx tsc --noEmit -p .
+      - run: npx tsc -p test/e2e
+
+      # types and file paths of every entry, as an app resolves them from the packed tarball
+      - run: yarn test:package
+
       # Chromium renders WebGL with SwiftShader (CPU), no GPU needed
       - run: npx playwright install --with-deps chromium
 

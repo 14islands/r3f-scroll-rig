@@ -1,5 +1,6 @@
 // https://www.typescriptlang.org/docs/handbook/modules.html#ambient-modules
 /// <reference path="../types/global.ts" />
+import type { MutableRefObject } from 'react'
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes'
 
 export interface ScrollState {
@@ -7,6 +8,8 @@ export interface ScrollState {
   progress: number
   visibility: number
   viewport: number
+  /** for `position: sticky` (StickyScrollScene, useStickyScene): 0 when the element sticks, 1 when it lets go */
+  pinned?: number
 }
 
 export type Rect = {
@@ -40,6 +43,22 @@ export interface TrackerOptions {
   autoUpdate?: boolean
   wrapper?: Window | HTMLDivElement
   [key: string]: any
+}
+
+export interface StickySceneOptions {
+  /** hold a `scrollWithPage` canvas still while the element sticks. Default: true */
+  hold?: boolean
+  /** track the whole viewport instead of the element */
+  fillViewport?: boolean
+  rootMargin?: string
+  threshold?: number
+  wrapper?: TrackerOptions['wrapper']
+}
+
+export interface StickyTracker extends Tracker {
+  scrollState: ScrollState & { pinned: number }
+  /** the parent of the sticky element, which it travels through */
+  area: Tracker & { track: MutableRefObject<HTMLElement> }
 }
 
 export type UpdateCallback = {

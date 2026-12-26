@@ -1,0 +1,93 @@
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.head {
+  position: absolute;
+  top: calc(var(--header) + 28px);
+  left: 0;
+  right: 0;
+}
+.title {
+  grid-column: 1 / span 5;
+}
+.text {
+  grid-column: 7 / span 3;
+}
+.action {
+  grid-column: 10 / span 3;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 12px;
+}
+.action button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.chart {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  bottom: calc(var(--hud) + 64px);
+  height: 50svh;
+  display: flex;
+  align-items: flex-end;
+}
+.bar {
+  flex: 1;
+  padding-inline: 0.55%;
+}
+.bar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wall {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  top: calc(var(--header) + 28px);
+  bottom: calc(var(--hud) + 28px);
+  visibility: hidden;
+}
+.labels {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  bottom: calc(var(--hud) + 22px);
+  display: flex;
+  opacity: calc(1 - (var(--p) - 0.1) * 14);
+}
+.labels > span {
+  flex: 1;
+  text-align: center;
+}
+.head {
+  opacity: calc(1 - (var(--p) - 0.6) * 12);
+}
+.stage[data-step='2'] .head {
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .title,
+  .text,
+  .action {
+    grid-column: 1 / -1;
+  }
+  .text {
+    margin-top: 14px;
+  }
+  .action {
+    justify-items: start;
+    margin-top: 14px;
+  }
+  .chart {
+    height: 40svh;
+  }
+  .labels {
+    font-size: 7px;
+  }
+}

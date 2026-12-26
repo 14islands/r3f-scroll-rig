@@ -51,20 +51,68 @@ Further reading: [Progressive Enhancement with WebGL and React](https://medium.c
 
 React, `@react-three/fiber`, `three` and `@react-three/drei` (for the powerups) are peer dependencies, so the app picks their versions. Tested with R3F 8.18 or 9.8+, React 18.2 or 19, three 0.144 and up, drei 9.122 or 10.7+. Lenis is a regular dependency (`^1.3.29`).
 
+## Working with a coding agent 🤖
+
+The package ships its docs and an [agent skill](skills/r3f-scroll-rig/SKILL.md): setup, which component to use, tested examples to start from, what goes wrong and why, and a script that finds jank an agent can't see. Point your agent to it in `AGENTS.md` or `CLAUDE.md`:
+
+```md
+Before you work on WebGL or scrolling, read node_modules/@14islands/r3f-scroll-rig/skills/r3f-scroll-rig/SKILL.md
+```
+
 # Getting Started 🛫
 
 1. Add `<GlobalCanvas>` to your layout. Keep it outside of your router to keep it from unmounting when navigating between pages.
 
 2. Add `<SmoothScrollbar/>` to your layout. In order to perfectly match WebGL objects and DOM content, the browser scroll position needs to be animated on the main thread.
 
+3. Phones scroll without waiting for the main thread. If meshes take the place of elements there, pass `scrollWithPage="touch"` to `GlobalCanvas`. For backgrounds and page transitions keep the fixed canvas, the default. See <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>, or start from [SiteCanvas.tsx](skills/r3f-scroll-rig/examples/SiteCanvas.tsx), which has the settings for it.
+
 <details open>
-<summary>Next.js</summary>
+<summary>Next.js, App Router</summary>
+
+```jsx
+// components/SiteCanvas.jsx
+'use client'
+import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
+
+export function SiteCanvas() {
+  return (
+    <>
+      <GlobalCanvas />
+      <SmoothScrollbar />
+    </>
+  )
+}
+```
+
+```jsx
+// app/layout.jsx
+import { SiteCanvas } from '../components/SiteCanvas'
+
+export default function Layout({ children }) {
+  return (
+    <html lang="en">
+      <body>
+        <SiteCanvas />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+Every file that imports from the scroll-rig needs `'use client'`.
+
+</details>
+
+<details>
+<summary>Next.js, Pages Router</summary>
 
 ```jsx
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 
 // _app.jsx
-function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps }) {
   return (
     <>
       <GlobalCanvas />
@@ -95,22 +143,23 @@ export const wrapRootElement = ({ element }) => (
 
 </details>
 
-2. Track a DOM element and render a Three.js object in its place
+4. Track a DOM element and render a Three.js object in its place
 
 This is a basic example of a component that tracks the DOM and use the canvas to render a Mesh in its place:
 
 ```jsx
+import { useRef } from 'react'
 import { UseCanvas, ScrollScene } from '@14islands/r3f-scroll-rig'
 
-export const HtmlComponent = () => (
-  const el = useRef()
+export function HtmlComponent() {
+  const el = useRef(null)
   return (
     <>
       <div ref={el}>Track me!</div>
       <UseCanvas>
         <ScrollScene track={el}>
-          {(props) => (
-            <mesh {...props}>
+          {({ scale }) => (
+            <mesh scale={scale}>
               <planeGeometry />
               <meshBasicMaterial color="turquoise" />
             </mesh>
@@ -119,7 +168,7 @@ export const HtmlComponent = () => (
       </UseCanvas>
     </>
   )
-)
+}
 ```
 
 ## How it works:
@@ -127,7 +176,7 @@ export const HtmlComponent = () => (
 - The page layout is styled using normal HTML & CSS
 - The `UseCanvas` component is used to send its children to the `GlobalCanvas` while the component is mounted
 - A `<Scrollscene>` is used to track the DOM element
-- Inside the `<ScrollScene>` we place a mesh which will receive the correct scale as part of the passed down `props`
+- Inside the `<ScrollScene>` we place a mesh with the `scale` of the element
 
 **⚠️ Note:** HMR might not work for the children of `<UseCanvas>` unless you defined them outside. Also, the props on the children are not reactive by default since the component is tunneled to the global canvas. <a href="/docs/api.md#usecanvas">Updated props need to be tunneled like this.</a>
 
@@ -139,6 +188,7 @@ Tutorials:
 - [Codrops Tutorial](https://tympanus.net/codrops/2023/10/10/progressively-enhanced-webgl-lens-refraction/)
 
 Examples:
+- [Specimen showcase](showcase/): a six page demo site of every feature in 9.0, with page transitions and post-processing. Doubles as a reference implementation.
 - [ScrollScene basic example](https://codesandbox.io/s/hello-world-ibc8y7?file=/src/App.jsx)
 - [ScrollScene with GLB model & events from both DOM & Canvas](https://codesandbox.io/s/scrollscene-with-glb-6l2fc3?file=/src/App.js)
 - [ViewportScrollScene with custom camera and controls](https://codesandbox.io/s/hello-viewportscrollscene-fu0ky6?file=/src/App.jsx)
@@ -210,9 +260,7 @@ The `scale` is always matching the tracked DOM element and will update based on 
 
 ```jsx
 <ScrollScene track={el}>
-  {{ scale }} => (
-  <mesh scale={scale} />
-  )}
+  {({ scale }) => <mesh scale={scale} />}
 </ScrollScene>
 ```
 
@@ -220,8 +268,8 @@ Scale is a 3-dimensional vector type from [vecn](https://www.npmjs.com/package/v
 
 ```js
 position.x === position[0]
-position.xy => [x,y]
-scale.xy.min() => Math.min(scale.x, scale.y)
+position.xy // [x, y]
+scale.xy.min() // Math.min(scale.x, scale.y)
 ```
 
 </details>
@@ -253,7 +301,7 @@ By default R3F uses ACES Filmic tone mapping which makes 3D scenes look great.
 However, if you need to match hex colors or show editorial images, you can disable it per material like so:
 
 ```jsx
-<meshBasicMaterial toneMapping={false} />
+<meshBasicMaterial toneMapped={false} />
 ```
 
 </details>
@@ -281,7 +329,7 @@ useEffect(() => {
   <summary>Performance tips</summary>
 
 - Use CSS animations whenever possible instead of JS for maximum smoothness
-- Consider disabling SmoothScrollbar and all scrolling WebGL elements on mobile - it is usually laggy.
+- On phones, meshes trail behind the page unless the canvas scrolls with it. Use `scrollWithPage="touch"`, see <a href="/docs/api.md#touch-and-other-native-scrolling">touch and other native scrolling</a>.
 - Make sure you [read, understand and follow all performance recomendations](https://docs.pmnd.rs/react-three-fiber/advanced/pitfalls) associated with `React` and `three`:
 
 </details>
@@ -333,12 +381,13 @@ You can either use the `useCanvas()` hook instead, or make HMR work again by def
 
 ```jsx
 // HMR will work on me since I'm defined here!
-const MyScrollScene = ({ el }) => <ScrollScene track={el}>/* ... */</ScrollScene>
+const MyScrollScene = ({ el }) => <ScrollScene track={el}>{/* ... */}</ScrollScene>
 
 function MyHtmlComponent() {
+  const el = useRef(null)
   return (
     <UseCanvas>
-      <MyScrollScene />
+      <MyScrollScene el={el} />
     </UseCanvas>
   )
 }
@@ -382,6 +431,8 @@ Post processing runs in a separate pass so you need to manually disable the glob
   <Effects />
 </GlobalCanvas>
 ```
+
+Run your render pass with a `useFrame` priority of 1 or higher. Scroll scenes and their children update at priority 0 when `globalRender` is off, so they are in place before your pass renders.
 
 Note: `ViewportScrollScene` will not be affected by global postprocessing effects since it runs in a separate render pass.
 

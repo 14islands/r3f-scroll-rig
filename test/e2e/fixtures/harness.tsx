@@ -5,7 +5,7 @@ import { Vector4 } from 'three'
 import type { WebGLRenderer, Scene, Camera, Mesh } from 'three'
 import { GlobalCanvas, useCanvasStore } from '@14islands/r3f-scroll-rig'
 
-import { rig as core, param, num } from './harness-core'
+import { rig as core, param, params, num, bool } from './harness-core'
 
 export * from './harness-core'
 
@@ -360,6 +360,9 @@ function measureAll() {
 type GlobalCanvasProps = ComponentProps<typeof GlobalCanvas>
 
 // GlobalCanvas with deterministic pixels: dpr 1, no antialiasing, no tone mapping, readable buffer
+// ?page, ?page=0, ?page=touch. Without the param the canvas keeps its default
+export const pageParam = () => (param('page') === 'touch' ? 'touch' : params.has('page') ? bool('page') : undefined)
+
 export function TestCanvas({ children, gl: glProps, ...props }: GlobalCanvasProps) {
   const frameloop = param('frameloop', 'demand') as any
   return (
@@ -369,6 +372,9 @@ export function TestCanvas({ children, gl: glProps, ...props }: GlobalCanvasProp
       frameloop={frameloop}
       gl={{ antialias: false, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true, ...(glProps as any) }}
       style={{ pointerEvents: 'none' }}
+      // any scenario: ?overscan=0.25, ?page, ?page=touch
+      overscan={params.has('overscan') ? num('overscan') : undefined}
+      scrollWithPage={pageParam()}
       onError={(e: any) => {
         rig.event('canvas-error', { message: String(e?.message || e) })
         rig.ready = true

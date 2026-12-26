@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { config } from './config'
 import type Lenis from 'lenis'
 
-import { ScrollCallback, ScrollData } from './scrollbar/SmoothScrollbarTypes'
+import { ScrollCallback, ScrollData, ScrollToTarget, ScrollToConfig } from './scrollbar/SmoothScrollbarTypes'
 
 // One canvas child can have several users (UseCanvas/useCanvas with the same id), for instance one pre-rendered
 // in the GlobalCanvas children and one on each page that uses it. Each user keeps its own props and the child
@@ -41,6 +41,7 @@ interface ScrollRigStore {
   globalPriority: number
   globalClearDepth: boolean
   isCanvasAvailable: boolean
+  isContextLost: boolean
   hasSmoothScrollbar: boolean
   canvasChildren: Record<string, CanvasChild>
   updateCanvas: (key: string, newProps: any, instance?: number) => void
@@ -50,7 +51,7 @@ interface ScrollRigStore {
   requestReflow: () => void
   scroll: ScrollData
   __lenis: Lenis | undefined
-  scrollTo: (target: any) => void
+  scrollTo: (target: ScrollToTarget, options?: ScrollToConfig) => void
   onScroll: (cb: ScrollCallback) => () => void
 }
 
@@ -65,8 +66,11 @@ const useCanvasStore = create<ScrollRigStore>((set) => ({
   globalPriority: config.PRIORITY_GLOBAL,
   globalClearDepth: false,
 
-  // true if WebGL initialized without errors
+  // true if WebGL initialized without errors, and the browser hasn't taken it away since
   isCanvasAvailable: false,
+
+  // true while the browser has taken WebGL away: isCanvasAvailable is false, but the canvas is still mounted
+  isContextLost: false,
 
   // true if <VirtualScrollbar> is currently enabled
   hasSmoothScrollbar: false,

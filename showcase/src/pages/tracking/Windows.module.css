@@ -1,0 +1,75 @@
+.wall {
+  position: relative;
+  margin-top: 24vh;
+  height: 300vh;
+}
+.text {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+}
+.text h2 {
+  max-width: 9ch;
+}
+.text p {
+  max-width: 34ch;
+  margin-top: 24px;
+}
+.first {
+  top: 26vh;
+}
+.window {
+  position: absolute;
+}
+.window > span {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+/* the landscape behind the canvas on touch */
+.behind {
+  position: absolute;
+  overflow-x: clip; /* or the extra pixels of an opening at the edge make the page wider than the screen */
+  z-index: -1;
+  pointer-events: none;
+}
+/* clips without becoming a scroll container: the photo sticks to the window */
+.hole {
+  position: absolute;
+  overflow: clip;
+}
+/* reaches a screen past the opening, so the photo already stands still when the first pixel of it shows */
+.view {
+  position: absolute;
+  top: -100vh;
+  bottom: -100vh;
+  top: -100lvh;
+  bottom: -100lvh;
+  width: 100vw;
+}
+.behind img {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100lvh;
+  object-fit: cover;
+}
+
+.window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 800px) {
+  .wall {
+    height: 260vh;
+  }
+  .first {
+    top: 0;
+  }
+}

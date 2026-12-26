@@ -1,0 +1,126 @@
+.panel {
+  margin-top: 9vh;
+  row-gap: 32px;
+  align-items: end;
+}
+.big {
+  grid-column: 1 / span 6;
+}
+.bigNum {
+  margin-top: 8px;
+  letter-spacing: -0.06em;
+  font-weight: 400;
+}
+.panelReadout {
+  grid-column: 8 / span 5;
+}
+.trace {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+.trace svg {
+  width: 100%;
+  height: 140px;
+  overflow: visible;
+}
+.zero {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.scrollTo {
+  grid-column: 3 / span 8;
+  display: grid;
+  gap: 18px;
+}
+
+.stickyArea {
+  position: relative;
+  height: 340vh;
+  margin-top: 9vh;
+}
+.sticky {
+  position: sticky;
+  top: calc(var(--header) + 4vh);
+  height: calc(100vh - var(--header) - 4vh - 64px);
+  margin-inline: var(--margin);
+}
+.seqImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seqImg + .seqImg {
+  display: none;
+}
+:global(.js-has-global-canvas) .seqImg + .seqImg {
+  display: block;
+}
+.stickyHud {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: -28px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+}
+.stickyMeter {
+  display: block;
+}
+.stickyMeter > span {
+  margin: 0;
+}
+
+.marquee {
+  margin-top: 10vh;
+  overflow: hidden;
+  border-block: 1px solid var(--rule);
+  padding-block: 2vh 3vh;
+}
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+}
+.marqueeTrack span {
+  padding-right: 0.25em;
+}
+.strip {
+  margin-top: 8vh;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stripItem {
+  grid-column: span 1;
+}
+.stripItem:nth-child(even) {
+  margin-top: 10vh;
+}
+
+@media (max-width: 800px) {
+  .strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stripItem:last-child {
+    grid-column: 1 / -1;
+  }
+  .big,
+  .panelReadout,
+  .scrollTo {
+    grid-column: 1 / -1;
+  }
+}

@@ -33,6 +33,17 @@ test('StickyScrollScene follows a position:sticky element on every frame', async
   }
 })
 
+// With globalRender={false} the app renders at priority 1. ScrollScene then moves its content at priority 0 but
+// passed priority 1 to its children: StickyScrollScene placed the mesh after the app had rendered, one frame late
+test('StickyScrollScene is in sync with an app render loop when globalRender is false', async ({ rig }) => {
+  await rig.open('powerups', { which: 'sticky', render: 'custom' })
+  await rig.waitIdle()
+  const frames = await rig.record(() => rig.scrollTo(2600, { duration: 3 }), { align: true })
+  expect(frames.length).toBeGreaterThan(30)
+  expect(await rig.counter('custom-render')).toBeGreaterThan(30)
+  expectAligned(frames)
+})
+
 async function waitForPixel(rig: Rig, x: number, y: number) {
   await rig.page.waitForFunction(
     ([x, y]) => {
@@ -96,6 +107,16 @@ test('useImageAsTexture accepts webp from the first request, and loading the rig
   // no webp detection image created when the module loads
   const srcs: string[] = await rig.eval(() => (window as any).__imgSrcs)
   expect(srcs.filter((s) => s.startsWith('data:image/webp'))).toEqual([])
+})
+
+test('useImageAsTexture works for two images with the same props', async ({ rig }) => {
+  await rig.open('powerups', { which: 'twins' })
+  // top half red, bottom half blue. The fixture fails the test if the canvas throws
+  for (const x of [200, 500]) {
+    await waitForPixel(rig, x, 150)
+    expect(await rig.pixel(x, 150), `top at ${x}`).toEqual([255, 0, 0, 255])
+    expect(await rig.pixel(x, 250), `bottom at ${x}`).toEqual([0, 0, 255, 255])
+  }
 })
 
 test('WebGLText renders the text inside the DOM text box', async ({ rig }) => {

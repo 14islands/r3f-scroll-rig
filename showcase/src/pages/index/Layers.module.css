@@ -1,0 +1,119 @@
+.world {
+  position: absolute;
+  inset: 0;
+  /* the distance and position of the three.js camera, written by the scene: both layers share one vanishing point */
+  perspective: var(--eye, 2000px);
+  perspective-origin: 50% var(--eye-y, 50%);
+}
+.sheet {
+  position: absolute;
+  inset: 0;
+  padding-top: calc(var(--header) + 5svh);
+  align-content: start;
+  row-gap: 3svh;
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--fg);
+  opacity: var(--tilt, 0);
+}
+.title {
+  grid-column: 1 / span 9;
+}
+.wide {
+  grid-column: 1 / span 6;
+  position: relative;
+  height: 48svh;
+}
+.tall {
+  grid-column: 8 / span 2;
+  position: relative;
+  height: 48svh;
+}
+.side {
+  grid-column: 10 / span 3;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.dot {
+  position: relative;
+  width: 15svh;
+  height: 15svh;
+}
+.dot > span {
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--red);
+}
+/* what the DOM layer keeps when the canvas draws its images: empty boxes */
+.slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--red);
+  opacity: var(--tilt, 0);
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.name {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  opacity: var(--tilt, 0);
+}
+.under {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.under .name {
+  color: var(--red);
+}
+
+.steps {
+  position: absolute;
+  left: var(--margin);
+  bottom: calc(var(--hud) + 22px);
+  display: grid;
+  max-width: 34ch;
+}
+.steps > li {
+  grid-area: 1 / 1;
+  align-self: end;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.steps[data-step='0'] > :nth-child(1),
+.steps[data-step='1'] > :nth-child(2),
+.steps[data-step='2'] > :nth-child(3) {
+  opacity: 1;
+}
+
+@media (max-width: 800px) {
+  .title {
+    grid-column: 1 / -1;
+  }
+  .wide {
+    grid-column: 1 / span 4;
+    height: 32svh;
+  }
+  .tall {
+    grid-column: 5 / span 2;
+    height: 32svh;
+  }
+  .side {
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1fr;
+  }
+  .dot {
+    width: 11svh;
+    height: 11svh;
+  }
+}

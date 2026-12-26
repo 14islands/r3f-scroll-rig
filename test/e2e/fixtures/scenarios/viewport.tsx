@@ -1,10 +1,10 @@
 // ViewportScrollScene: own camera rendered into a GL viewport that matches the DOM element.
-// Params: ortho, margin=N, hud, priority=N, fov=N
+// Params: ortho, margin=N, hud, priority=N, fov=N, late (viewports mount on __rig.set({ viewports: true }))
 // Each viewport has a full size backdrop and, in front of it, a smaller clickable mesh in its upper right quadrant
 // (for R3F pointer events).
 import React, { useRef } from 'react'
 import { ViewportScrollScene, UseCanvas, ScrollScene } from '@14islands/r3f-scroll-rig'
-import { TestCanvas, BoxMesh, rig, bool, num, params } from '../harness'
+import { TestCanvas, BoxMesh, rig, bool, num, params, useControl } from '../harness'
 import { TestScrollbar } from './basic'
 
 function ViewportContent({ name, color, scale }: any) {
@@ -78,14 +78,20 @@ function GlobalBox() {
 
 export default function Viewport() {
   const root = useRef<HTMLDivElement>(null!)
+  // mounted after the canvas has settled, like a viewport on a page the visitor navigates to
+  const viewports = useControl('viewports', !bool('late'))
   return (
     <div ref={root} id="event-root">
       <TestCanvas eventSource={root} eventPrefix="client" />
       <TestScrollbar />
       <div style={{ position: 'relative', height: 3000 }}>
-        <ViewportBox i={0} color="#ff0000" top={100} left={80} width={360} height={240} />
-        <ViewportBox i={1} color="#00ff00" top={420} left={520} width={300} height={260} />
-        <ViewportBox i={2} color="#0000ff" top={1300} left={200} width={420} height={280} />
+        {viewports && (
+          <>
+            <ViewportBox i={0} color="#ff0000" top={100} left={80} width={360} height={240} />
+            <ViewportBox i={1} color="#00ff00" top={420} left={520} width={300} height={260} />
+            <ViewportBox i={2} color="#0000ff" top={1300} left={200} width={420} height={280} />
+          </>
+        )}
         <GlobalBox />
       </div>
     </div>

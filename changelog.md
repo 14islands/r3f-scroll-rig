@@ -11,6 +11,11 @@
   - Removed `@juggle/resize-observer` (every supported browser has `ResizeObserver`), `query-string` (`?debug` is read with `URLSearchParams`) and `debounce`.
   - Removed `supports-webp`. It decoded a test image whenever the rig's module loaded, to decide whether `useImageAsTexture` adds `image/webp` to its `Accept` header. Every browser that fetches with `ImageBitmapLoader` (Chromium, Firefox 98+) decodes webp, so the header now always has it, also on a first request that started before the test finished.
   - Types are built with `@types/react` 19 and use `React.JSX.Element`. React 18 apps need `@types/react` 18.2.6 or newer, the first with `React.JSX`.
+- Coding agents
+  - New: the package ships an agent skill (`skills/r3f-scroll-rig`): setup for Vite and Next.js, which component to use, examples to copy, and what goes wrong with the cause and the fix. The examples run in the browser test suite.
+  - New: `skills/r3f-scroll-rig/scripts/check-scroll.mjs` scrolls a page like a finger or a wheel, and compares every screen the browser shows with the same position at rest. It reports meshes that lag, jump or blink, and saves the worst screens.
+  - New: `docs/` is part of the package.
+  - Docs: every example in the README parses now. New section on fallbacks without WebGL: `styles`, `@14islands/r3f-scroll-rig/css`, `onError`, the classes on `<html>`. Fixed: `toneMapped` (was `toneMapping`), the defaults of `inViewportMargin` and `rootMargin`, and when `useTracker` measures again. The advice to turn WebGL off on phones is gone.
 - `PreloadAssets`, `usePreloader`, `useAsset`, `assetsReady` (experimental)
   - New: asset preloader that runs inside the `GlobalCanvas`. Takes a manifest of textures, KTX2, glTF and plain files in a critical and a deferred group, and gives an explicit `ready` signal with byte-based, monotonic progress. Failed assets are reported in `errors` and don't block `ready`.
   - Assets go through R3F's `useLoader` cache, so `useLoader`, `useTexture`, `useKTX2` and `useGLTF` get the preloaded object without a second request.
@@ -29,12 +34,21 @@
   - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
   - Fix (9.0.0-next.1): that idle check treated every frame slower than 100ms as idle, so on a slow device (under 10fps while scrolling) Lenis advanced 1/60s per frame and scrolling crawled. A gap only counts as idle if Lenis was at rest after the previous frame. Found on the Cartier site under software WebGL: a wheel scroll took over 20s to settle instead of 0.9s.
   - Fix: `scrollTo()` (from `useScrollbar` or the ref) now starts the frameloop if it was idle. Before, a smooth `scrollTo` never moved while the loop was idle.
+  - Fix: TypeScript: `scrollTo(target, options)` from `useScrollbar` takes Lenis' scroll options (`offset`, `immediate`, `duration`, `lock`, `onComplete`...). They were always passed on, but the type only allowed one argument.
   - Fix: `onScroll` subscribers get the current scroll directly instead of re-emitting to every listener (N subscribers caused N² callbacks on mount).
   - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+  - Fix: when the browser took the WebGL context away (phones do it to pages in the background), the canvas went empty and the elements it replaces stayed hidden. `isCanvasAvailable` is now `false` until the context is back, and elements hidden with the rig's CSS classes show. Smooth scroll goes on with the same Lenis, and children of `GlobalCanvas` stay mounted.
+  - Fix: after the context came back, the canvas stayed empty until the next scroll with `frameloop="demand"`. A frame is now requested.
+  - New: `scrollWithPage="touch"` turns `scrollWithPage` on for touch devices only, with an `overscan` of 0.25 unless you set your own. The device is read once, before the first frame, and it works with server rendering. `scrollWithPage` stays off by default.
+  - Fix: with `scrollWithPage` and no `SmoothScrollbar` on the page, native scrolling requested no frames with `frameloop="demand"`, and the canvas scrolled off the screen. It now requests them itself.
+  - New: `scrollWithPage` keeps meshes on their DOM elements during native scrolling (touch, keyboard, dragging the scrollbar). The browser scrolls the page before the main thread draws the meshes, so on a fixed canvas they trail behind: up to 100px in our tests with 60ms frames. With `scrollWithPage` the canvas is part of the page and sits at the scroll position it was drawn for, so the browser moves both together.
+  - New: `holdCanvas(owner, { start, end })` holds a `scrollWithPage` canvas still together with a `position: sticky` element. The browser stops and releases both at once, so meshes don't jump at the edges of the sticky section.
+  - New: `overscan` draws the canvas past the top and bottom of the viewport, a fraction of its height, so a fast flick with `scrollWithPage` doesn't show the canvas edge. `useWindowSize`, trackers, viewports, scissors, the sticky and parallax powerups and pointer events (`eventPrefix="client"`) account for it.
 - `UseCanvas` / `useCanvas`
+  - Fix: with R3F 9 and `frameloop="demand"`, a tunneled prop that the child uses in an effect (to set a uniform, for instance) didn't show until the next scroll. R3F 9 only requests a frame for props it applies to three.js objects itself. Changing the canvas children now requests one.
   - Fix: with several users of one `id` (a mesh pre-rendered in the `GlobalCanvas` children plus one on each page), the props of whichever user updated last won. A re-render of the pre-rendered user (a new `track={{}}`) took the mesh away from the page, and on a direct page load the canvas mounted last and its user won from the start. Each user now keeps its own props: users on the page override users inside the canvas, then the most recently mounted user wins. See "Render Props" under `UseCanvas` in `docs/api.md`.
   - Fix: a new user of an already mounted `id` passes its props to the child in the same commit. Before, it waited for the next effect.
   - The store's `renderToCanvas`, `updateCanvas` and `removeFromCanvas` take an optional user instance. Calls without one act on the newest user, as before.
@@ -42,14 +56,23 @@
   - Fix: `scissor` mode rendered nothing. `renderScissor` was called with `portalScene` instead of `scene`.
   - Fix: with `frameloop="demand"`, a mesh could stay hidden or in its old place when the element moved without scrolling (layout change, reflow, resize, jump). Visibility and position changes now request a frame.
   - Fix: TypeScript: unknown props are allowed (they were always passed to the children).
+  - Fix: with `globalRender={false}`, children got `priority` 1 while the scene itself updated at 0. A `StickyScrollScene` then placed its mesh after the app's render pass at priority 1 (an `EffectComposer`), one frame late: the mesh lagged behind the sticky element while scrolling. Children now get the priority the scene runs at, 0 without the global render.
 - `ViewportScrollScene`
   - Fix: same missing frame requests as `ScrollScene` on visibility and tracker changes.
+  - Fix: with R3F 9, a scene mounted after the canvas had settled (a page transition, content that loads late) kept the size of its first render, 0x0, and the camera didn't fit the element. R3F 9 only passes a portal's `size` on when the canvas store changes. The scene now sets its size when the tracker measures the element.
   - Fix: TypeScript: unknown props are allowed.
 - `GlobalRenderer`
   - Fix: when the last visible mesh hid (offscreen, or an inactive persistent mesh), its last image stayed on the canvas. One more frame is now rendered to clear it.
+- `useStickyScene`
+  - New: tracks an element that is `position: sticky`, or inside of one. Gives its position on screen and `scrollState.pinned`, 0 when it sticks and 1 when it lets go, and holds a `scrollWithPage` canvas in between. Pass the result as `tracker` to a `ViewportScrollScene` for a pinned scene with its own camera, or to a `ScrollScene` for each mesh of a pinned section.
+  - New: `ScrollScene` and `ViewportScrollScene` take a `tracker`.
 - `useScrollRig`
   - Fix: TypeScript: `reflowCompleted` was returned but missing from the type.
 - `StickyScrollScene`
+  - New: holds a `scrollWithPage` canvas itself while the element sticks, and lets go when it unmounts. `hold={false}` turns it off. Remove your own `holdCanvas()` for the section.
+  - New: `scrollState.pinned`, 0 when the element sticks and 1 when it lets go. `scrollState.progress` is still the progress of the parent.
+  - New: `track` can be an element inside of the sticky one.
+  - Fix: the mesh was off, or not drawn at all, when the parent had no `position`, was `position: absolute` with a `top`, or had padding or other content above the sticky element. All of these work now, and the parent doesn't need a `position` anymore.
   - Fix: the mesh was centered on the parent horizontally. It now follows the sticky element's horizontal offset.
 - `WebGLImage`
   - Fix: the mesh ignored the `scale` prop and rendered 1x1px.
@@ -64,6 +87,12 @@
   - Perf: all hook instances share one ResizeObserver instead of one per tracker, and it's no longer recreated on every resize.
 - `useImageAsTexture`
   - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
+  - Fix: two `<img>` with identical props (the same photo twice on a page) crashed the canvas with "Maximum call stack size exceeded". The cache key was compared with a deep equal, which followed the first image into React's fiber tree.
+- Package
+  - Fix: TypeScript found no types for `@14islands/r3f-scroll-rig/scrollbar` (TS7016 with `moduleResolution: "bundler"`, TS2307 with `"node10"`). The `./scrollbar` export pointed `types` at `dist/scrollbar/index.d.ts`, but the build emits `dist/src/scrollbar/index.d.ts`. (#61)
+  - Fix: `scrollbar/package.json` and `powerups/package.json`, read by resolvers that ignore `exports`, pointed `main` and `module` at files the build doesn't emit. Their own `exports` fields pointed inside their folders and are removed: only the root `exports` applies.
+  - Known issue: with `moduleResolution: "node16"` or `"nodenext"` no entry is typed. The `.d.ts` files use relative imports without extensions, and their types are ESM-only.
+  - Tests: `yarn test:package` packs the package and type-checks every entry from the tarball with the `bundler` and `node10` resolutions. It also checks that every path in the manifests is in the package. Runs in CI.
 
 ## v8.15.0
 

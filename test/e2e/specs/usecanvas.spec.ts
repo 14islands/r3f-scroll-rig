@@ -28,6 +28,20 @@ test.describe('prop tunneling', () => {
     expect(await rig.counter('unmount:tunnel-mesh')).toBe(0)
   })
 
+  // R3F 9 only requests a frame for props it applies itself (R3F 8 did for every re-render). A child that writes a
+  // uniform in an effect kept showing the old value until something else rendered, a scroll for instance
+  test('a prop the child uses in an effect shows without scrolling', async ({ rig }) => {
+    await rig.open('tunnel', { effect: true })
+    await rig.waitIdle()
+    expect(await colorAt(rig, '#effect')).toEqual([0, 255, 255, 255])
+    await rig.set({ effectColor: '#ff0000' })
+    await rig.waitIdle()
+    expect(await colorAt(rig, '#effect')).toEqual([255, 0, 0, 255])
+    const before = await rig.frameCount()
+    await rig.page.waitForTimeout(500)
+    expect(await rig.frameCount(), 'then idle again').toBe(before)
+  })
+
   test('ScrollScene passes unknown props through to its child', async ({ rig }) => {
     await rig.open('tunnel')
     await rig.waitIdle()
