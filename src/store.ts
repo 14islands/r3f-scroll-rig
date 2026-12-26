@@ -2,7 +2,7 @@ import create from 'zustand'
 import { config } from './config'
 import type Lenis from 'lenis'
 
-import { ScrollCallback, ScrollData } from './scrollbar/SmoothScrollbarTypes'
+import { ScrollCallback, ScrollData, ScrollToTarget, ScrollToConfig } from './scrollbar/SmoothScrollbarTypes'
 
 // One canvas child can have several users (UseCanvas/useCanvas with the same id), for instance one pre-rendered
 // in the GlobalCanvas children and one on each page that uses it. Each user keeps its own props and the child
@@ -50,7 +50,7 @@ interface ScrollRigStore {
   requestReflow: () => void
   scroll: ScrollData
   __lenis: Lenis | undefined
-  scrollTo: (target: any) => void
+  scrollTo: (target: ScrollToTarget, options?: ScrollToConfig) => void
   onScroll: (cb: ScrollCallback) => () => void
 }
 

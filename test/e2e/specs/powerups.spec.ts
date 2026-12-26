@@ -33,6 +33,17 @@ test('StickyScrollScene follows a position:sticky element on every frame', async
   }
 })
 
+// With globalRender={false} the app renders at priority 1. ScrollScene then moves its content at priority 0 but
+// passed priority 1 to its children: StickyScrollScene placed the mesh after the app had rendered, one frame late
+test('StickyScrollScene is in sync with an app render loop when globalRender is false', async ({ rig }) => {
+  await rig.open('powerups', { which: 'sticky', render: 'custom' })
+  await rig.waitIdle()
+  const frames = await rig.record(() => rig.scrollTo(2600, { duration: 3 }), { align: true })
+  expect(frames.length).toBeGreaterThan(30)
+  expect(await rig.counter('custom-render')).toBeGreaterThan(30)
+  expectAligned(frames)
+})
+
 async function waitForPixel(rig: Rig, x: number, y: number) {
   await rig.page.waitForFunction(
     ([x, y]) => {

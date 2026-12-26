@@ -27,6 +27,10 @@ test('smooth scrolls and tracks elements without three.js', async ({ rig }) => {
 
   await rig.eval(() => window.__rig.values.scrollTo(0, { immediate: true }))
   await rig.page.waitForFunction(() => window.scrollY === 0, null, { polling: 50, timeout: 5000 })
+
+  // scrollTo forwards Lenis options: selector target with an offset, no animation
+  await rig.eval(() => window.__rig.values.scrollToTarget())
+  await rig.page.waitForFunction(() => window.scrollY === 1400, null, { polling: 50, timeout: 5000 })
 })
 
 test('the scrollbar bundle does not pull in three.js or R3F', async ({ rig }) => {

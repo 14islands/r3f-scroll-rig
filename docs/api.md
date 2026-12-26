@@ -221,7 +221,7 @@ scrollState: {
   viewport: number // number - percent of window height scrolled since visible
 }
 inViewport: boolean // boolean set to true while in viewport (+/- inViewportMargin)
-priority: number // the parent useFrame priority
+priority: number // the parent useFrame priority (0 when GlobalCanvas has globalRender={false})
 props: any[] // tunneled from the parent
 ```
 
@@ -503,7 +503,7 @@ const {
     progress: number
     direction: string
   },
-  scrollTo: (number | element) => void, // scroll to
+  scrollTo: (target: number | string | element, options?) => void, // scroll to a position, selector or element. Options go to Lenis scrollTo (offset, immediate, duration, easing, lock, onComplete...)
   onScroll: (cb) => unbindFunc // subscribe to scroll events
 } = useScrollbar
 ```
