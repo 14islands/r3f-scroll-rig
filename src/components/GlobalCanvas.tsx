@@ -12,6 +12,7 @@ import { OrthographicCamera } from './OrthographicCamera'
 import { GlobalChildren } from './GlobalChildren'
 import { GlobalRenderer } from './GlobalRenderer'
 import { ScrollbarFrameloop } from './ScrollbarFrameloop'
+import { ContextLoss } from './ContextLoss'
 import { CanvasErrorBoundary } from './CanvasErrorBoundary'
 
 import { config } from '../config'
@@ -122,6 +123,7 @@ const GlobalCanvasImpl = ({
 
       <ResizeManager />
       <ScrollbarFrameloop />
+      <ContextLoss />
     </As>
   )
 }

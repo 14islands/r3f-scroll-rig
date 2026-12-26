@@ -25,6 +25,8 @@
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
+  - Fix: when the browser took the WebGL context away (phones do it to pages in the background), the canvas went empty and the elements it replaces stayed hidden. `isCanvasAvailable` is now `false` until the context is back, and elements hidden with the rig's CSS classes show. Smooth scroll goes on with the same Lenis, and children of `GlobalCanvas` stay mounted.
+  - Fix: after the context came back, the canvas stayed empty until the next scroll with `frameloop="demand"`. A frame is now requested.
 - `UseCanvas` / `useCanvas`
   - Fix: with several users of one `id` (a mesh pre-rendered in the `GlobalCanvas` children plus one on each page), the props of whichever user updated last won. A re-render of the pre-rendered user (a new `track={{}}`) took the mesh away from the page, and on a direct page load the canvas mounted last and its user won from the start. Each user now keeps its own props: users on the page override users inside the canvas, then the most recently mounted user wins. See "Render Props" under `UseCanvas` in `docs/api.md`.
   - Fix: a new user of an already mounted `id` passes its props to the child in the same commit. Before, it waited for the next effect.

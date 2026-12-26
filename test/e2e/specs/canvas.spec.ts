@@ -81,6 +81,92 @@ test('falls back to DOM content and native scrolling when WebGL is unavailable',
   expect(await rig.counter('onScroll')).toBeGreaterThan(5)
 })
 
+// What a phone does to a page in the background
+const loseContext = (rig: Rig) =>
+  rig.eval(() => {
+    const gl = document.querySelector<HTMLCanvasElement>('#ScrollRig-canvas canvas')!.getContext('webgl2')!
+    const ext = gl.getExtension('WEBGL_lose_context')!
+    ;(window as any).restoreContext = () => ext.restoreContext()
+    ext.loseContext()
+  })
+const restoreContext = (rig: Rig) => rig.eval(() => (window as any).restoreContext())
+
+const available = (rig: Rig) => rig.eval(() => window.__rig.store.getState().isCanvasAvailable)
+const documentClasses = (rig: Rig) => rig.eval(() => [...document.documentElement.classList])
+
+test('shows DOM content while the WebGL context is lost, and draws again when it is back', async ({ rig }) => {
+  await rig.open('canvas', { fn: true })
+  await rig.waitIdle()
+  expectAligned(await rig.snapshot())
+  await rig.eval(() => void ((window as any).firstLenis = window.__rig.lenis()))
+  const sameLenis = () => rig.eval(() => (window as any).firstLenis === window.__rig.lenis())
+
+  await loseContext(rig)
+  await expect.poll(() => available(rig)).toBe(false)
+  expect(await documentClasses(rig)).toContain('js-global-canvas-error')
+  expect(await documentClasses(rig)).not.toContain('js-has-global-canvas')
+  for (const id of ['#hidden', '#hiddenWhenSmooth', '#transparentColor', '#transparentColorWhenSmooth']) {
+    expect(await style(rig, id), id).toEqual(SHOWN)
+  }
+
+  // smooth scroll goes on, with the same Lenis
+  await rig.wheel(300)
+  await expect.poll(() => rig.eval(() => window.scrollY)).toBe(300)
+  expect(await rig.counter('onScroll')).toBeGreaterThan(5)
+  await rig.scrollTo(0, { immediate: true })
+  await rig.waitIdle()
+  expect(await sameLenis()).toBe(true)
+
+  await restoreContext(rig)
+  await expect.poll(() => available(rig)).toBe(true)
+  expect(await documentClasses(rig)).toContain('js-has-global-canvas')
+  expect(await documentClasses(rig)).not.toContain('js-global-canvas-error')
+  expect(await style(rig, '#hidden')).toEqual(HIDDEN)
+  expect(await style(rig, '#transparentColor')).toEqual(TRANSPARENT)
+  // drawn without a scroll or any other reason for a frame
+  await rig.waitIdle()
+  expectAligned(await rig.snapshot())
+
+  expect(await sameLenis()).toBe(true)
+  expect(await rig.counter('mount:extra')).toBe(1)
+  expect(await rig.counter('unmount:extra')).toBe(0)
+})
+
+test('the context R3F drops when a canvas unmounts does not count as lost', async ({ rig }) => {
+  await rig.open('basic')
+  await rig.eval(() => {
+    const canvas = document.querySelector('#ScrollRig-canvas canvas')!
+    canvas.addEventListener('webglcontextlost', () => window.__rig.count('dropped'))
+  })
+  await rig.set({ canvas: false })
+  await rig.set({ canvas: true })
+  // half a second later, when the next canvas is in use
+  await expect.poll(() => rig.counter('dropped')).toBe(1)
+  expect(await available(rig)).toBe(true)
+  expect(await documentClasses(rig)).toContain('js-has-global-canvas')
+  expect(await documentClasses(rig)).not.toContain('js-global-canvas-error')
+
+  // a canvas that unmounts without a context leaves nothing behind
+  await loseContext(rig)
+  await expect.poll(() => available(rig)).toBe(false)
+  await rig.set({ canvas: false })
+  await expect.poll(() => documentClasses(rig)).not.toContain('js-global-canvas-error')
+  await rig.set({ canvas: true })
+  await expect.poll(() => available(rig)).toBe(true)
+  await rig.waitIdle()
+  expectAligned(await rig.snapshot())
+})
+
+test('an app that turned WebGL off itself keeps it off when the context comes back', async ({ rig }) => {
+  await rig.open('canvas')
+  await rig.eval(() => window.__rig.store.setState({ isCanvasAvailable: false }))
+  await loseContext(rig)
+  await rig.waitIdle()
+  await restoreContext(rig)
+  await rig.waitIdle()
+  expect(await available(rig)).toBe(false)
+})
+
 test('render function children wrap the global children', async ({ rig }) => {
   await rig.open('canvas', { fn: true })
   expect(await rig.counter('mount:extra')).toBe(1)

@@ -82,6 +82,26 @@ This is for useful if you want to wrap the global children in a `Suspense` to pr
 </GlobalCanvas>
 ```
 
+#### When the browser takes WebGL away
+
+Browsers can drop the WebGL context of a page, mostly on phones while the page is in the background. The rig treats that like a page without WebGL until the context is back:
+
+- `isCanvasAvailable` from [useScrollRig](#usescrollrig) is `false`.
+- `<html>` gets the class `js-global-canvas-error` and loses `js-has-global-canvas`, so elements hidden with the rig's `styles` show again.
+- Children of `GlobalCanvas` stay mounted, and smooth scroll goes on.
+
+When the context is back, all of it is reversed and a frame is drawn. three.js uploads geometries, textures and shaders again. Scenes you only render when `isCanvasAvailable` is true mount again, so an intro animation in one of them plays again. What you drew into your own render targets is gone: draw it again when `isCanvasAvailable` turns `true`.
+
+To test it, run this in the console:
+
+```js
+const gl = document.querySelector('#ScrollRig-canvas canvas').getContext('webgl2')
+const ext = gl.getExtension('WEBGL_lose_context')
+ext.loseContext()
+// and later
+ext.restoreContext()
+```
+
 ### `<SmoothScrollbar>`
 
 The `SmoothScrollbar` component will animate `window.scrollY` smoothly. This allows us to match the speed of objects moving on the fixed GlobalCanvas.
@@ -524,7 +544,7 @@ Hook to access current scroll rig state and functions related to rendering.
 import { useScrollRig } from '@14islands/r3f-scroll-rig'
 
 const {
-  isCanvasAvailable: boolean, // True if webgl is enabled and GlobalCanvas has been added to the page
+  isCanvasAvailable: boolean, // True if webgl is enabled and GlobalCanvas has been added to the page. False while the browser has taken WebGL away
   hasSmoothScrollbar: boolean, // True if a smooth scrollbar is currently enabled onm the DOM content
   scaleMultiplier: number, // current viewport unit scaling = 1 by default
   reflow: () => void, // tigger re-calculation of elements position (called automatically on resize), () => void
