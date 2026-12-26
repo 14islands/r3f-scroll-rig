@@ -1,5 +1,7 @@
-// Powerups and texture helpers. Param `which`: parallax | sticky | image | srcset | text
+// Powerups and texture helpers. Param `which`: parallax | sticky | image | srcset | twins | text
+// Param `render=custom`: globalRender={false} and the app renders at priority 1 (like an EffectComposer)
 import React, { Suspense, useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { UseCanvas, ScrollScene, useImageAsTexture, styles } from '@14islands/r3f-scroll-rig'
 import { ParallaxScrollScene, StickyScrollScene, WebGLImage, WebGLText } from '@14islands/r3f-scroll-rig/powerups'
 import { TestCanvas, BoxMesh, rig, param, num } from '../harness'
@@ -133,6 +135,35 @@ function Srcset() {
   )
 }
 
+// the same photo twice: two <img> with identical props
+function Twin() {
+  const box = useRef<HTMLDivElement>(null!)
+  const img = useRef<HTMLImageElement>(null!)
+  return (
+    <div ref={box} style={{ width: 200, height: 200 }}>
+      <img ref={img} src="/assets/split.png" crossOrigin="anonymous" alt="" width={200} height={200} />
+      <UseCanvas>
+        <ScrollScene track={box}>
+          {(props: any) => (
+            <Suspense fallback={null}>
+              <TexturedPlane img={img} scale={props.scale} />
+            </Suspense>
+          )}
+        </ScrollScene>
+      </UseCanvas>
+    </div>
+  )
+}
+
+function Twins() {
+  return (
+    <div style={{ display: 'flex', gap: 100, padding: 100, height: 2000 }}>
+      <Twin />
+      <Twin />
+    </div>
+  )
+}
+
 function Text() {
   const el = useRef<HTMLParagraphElement>(null!)
   return (
@@ -172,19 +203,30 @@ function Text() {
   )
 }
 
+// mounted with the canvas, so it subscribes before the scroll scenes: at the same priority it runs first
+function CustomRender() {
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera)
+    rig.count('custom-render')
+  }, 1)
+  return null
+}
+
 const demos: Record<string, () => JSX.Element> = {
   parallax: Parallax,
   sticky: Sticky,
   image: Image,
   srcset: Srcset,
+  twins: Twins,
   text: Text,
 }
 
 export default function Powerups() {
   const Demo = demos[param('which', 'parallax')]
+  const custom = param('render', '') === 'custom'
   return (
     <>
-      <TestCanvas />
+      <TestCanvas globalRender={!custom}>{custom && <CustomRender />}</TestCanvas>
       <TestScrollbar />
       <Demo />
     </>

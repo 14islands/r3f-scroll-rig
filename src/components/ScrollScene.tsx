@@ -7,8 +7,8 @@ import { config } from '../config'
 import { useCanvasStore } from '../store'
 import { useScrollRig } from '../hooks/useScrollRig'
 import { DebugMesh } from './DebugMesh'
-import { useTracker } from '../hooks/useTracker'
-import type { ScrollState } from '../hooks/useTrackerTypes'
+import { NO_ELEMENT, useTracker } from '../hooks/useTracker'
+import type { ScrollState, Tracker } from '../hooks/useTrackerTypes'
 
 export interface ScrollSceneChildProps {
   track: MutableRefObject<HTMLElement>
@@ -22,6 +22,8 @@ export interface ScrollSceneChildProps {
 
 interface IScrollScene {
   track: MutableRefObject<HTMLElement>
+  /** follow this instead of `track`, for instance the result of useStickyScene() */
+  tracker?: Tracker
   children: (state: ScrollSceneChildProps) => ReactNode
   margin?: number
   inViewportMargin?: string
@@ -45,6 +47,7 @@ interface IScrollScene {
  */
 function ScrollScene({
   track,
+  tracker,
   children,
   margin = 0, // Margin outside scissor to avoid clipping vertex displacement (px)
   inViewportMargin,
@@ -65,10 +68,12 @@ function ScrollScene({
   const { requestRender, renderScissor } = useScrollRig()
   const globalRender = useCanvasStore((state) => state.globalRender)
 
-  const { bounds, scale, position, scrollState, inViewport, rect } = useTracker(track, {
-    rootMargin: inViewportMargin,
+  const own = useTracker(tracker ? NO_ELEMENT : track, {
+    // with overscan the canvas shows more than the viewport: draw what's there
+    rootMargin: inViewportMargin ?? `${config.overscan * 100}%`,
     threshold: inViewportThreshold,
   })
+  const { bounds, scale, position, scrollState, inViewport, rect } = tracker || own
 
   // Hide content when outside of viewport if `hideOffscreen` or set to `visible` prop
   useLayoutEffect(() => {
@@ -132,8 +137,9 @@ function ScrollScene({
           scale,
           scrollState,
           inViewport,
-          // useFrame render priority (in case children need to run after)
-          priority: priority,
+          // useFrame priority of the parent (in case children need to run after). Without the global render the
+          // parent runs at 0: children at a higher priority would update after the app's own render pass
+          priority: globalRender ? priority : 0,
           // tunnel the rest
           ...props,
         })}

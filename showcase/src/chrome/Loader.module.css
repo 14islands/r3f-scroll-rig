@@ -1,0 +1,57 @@
+/* transparent: the canvas behind it draws the page background and the word */
+.loader {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  height: 100svh;
+}
+.inner {
+  position: absolute;
+  inset: 24px 0 auto;
+  align-items: start;
+  transition:
+    opacity 0.5s,
+    transform 0.8s var(--ease-in-out);
+}
+.loader[data-phase='settle'] .inner {
+  opacity: 0;
+  transform: translateY(-24px);
+}
+.counter {
+  grid-column: 1 / span 5;
+  margin-left: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.layer {
+  grid-column: 7 / span 3;
+}
+.list {
+  grid-column: 10 / span 3;
+  display: grid;
+  gap: 2px;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg-3);
+  transition: color 0.3s;
+}
+.list li[data-status='loaded'] {
+  color: var(--fg);
+}
+.list li[data-status='loading'] {
+  color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .counter {
+    grid-column: 1 / span 3;
+  }
+  .layer {
+    grid-column: 4 / span 3;
+  }
+  .list {
+    grid-column: 1 / -1;
+    margin-top: 28px;
+  }
+}

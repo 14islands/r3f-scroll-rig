@@ -1,0 +1,142 @@
+.tall {
+  grid-column: 1 / span 6;
+}
+.stickyCol {
+  grid-column: 8 / span 5;
+  align-self: stretch;
+}
+.readout {
+  position: sticky;
+  top: calc(var(--header) + 32px);
+  display: grid;
+  gap: 18px;
+}
+.readoutHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--fg-3);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.led[data-on='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toolbar {
+  margin-top: 7vh;
+}
+.toolbarControls {
+  grid-column: 3 / -1;
+  display: flex;
+  gap: 6px;
+}
+.trio {
+  margin-top: 28px;
+  align-items: end;
+}
+.t1 {
+  grid-column: 1 / span 4;
+}
+.t2 {
+  grid-column: 5 / span 3;
+}
+.t3 {
+  grid-column: 8 / span 5;
+}
+
+.marginControls {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 24px;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header) + 32px);
+  margin-top: 18vh;
+}
+.marginControls > div {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.marginStage {
+  position: relative;
+  grid-column: 6 / span 6;
+  margin-block: 18vh;
+}
+/* the area the IntersectionObserver watches, drawn around the element: a rootMargin of m% of the viewport height */
+.marginBox {
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  top: calc(var(--m) * -1vh);
+  bottom: calc(var(--m) * -1vh);
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  transition:
+    top 0.8s var(--ease-out),
+    bottom 0.8s var(--ease-out);
+  pointer-events: none;
+}
+.marginBox span {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  color: var(--accent);
+}
+
+.words {
+  position: relative;
+  margin-top: 10vh;
+  padding-block: 12vh;
+  overflow: hidden;
+}
+.wordsLabel {
+  grid-column: 1 / -1;
+  margin-bottom: 4vh;
+}
+.word {
+  grid-column: 1 / -1;
+  display: block;
+  white-space: nowrap;
+  transform: translate3d(calc((var(--p, 0.5) - 0.5) * var(--k) * 28vw), 0, 0);
+  will-change: transform;
+}
+.word:nth-of-type(odd) {
+  padding-left: 33%;
+}
+
+@media (max-width: 800px) {
+  .marginControls {
+    position: static;
+    margin-top: 0;
+  }
+  .marginBox {
+    left: -8px;
+    right: -8px;
+  }
+  .tall,
+  .stickyCol,
+  .toolbarControls,
+  .t1,
+  .t2,
+  .t3,
+  .marginControls,
+  .marginStage {
+    grid-column: 1 / -1;
+  }
+  .stickyCol {
+    margin-top: 32px;
+  }
+}

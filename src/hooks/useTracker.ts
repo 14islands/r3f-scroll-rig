@@ -8,13 +8,14 @@ import vecn from 'vecn'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { mapLinear } from '../utils/math'
+import { config } from '../config'
 import { useCanvasStore } from '../store'
 import { useScrollbar } from '../scrollbar/useScrollbar'
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes'
 
 import type { Rect, Bounds, TrackerOptions, Tracker, ScrollState, UpdateCallback } from './useTrackerTypes'
 
-function updateBounds(bounds: Bounds, rect: Rect, scroll: ScrollData, size: any) {
+export function updateBounds(bounds: Bounds, rect: Rect, scroll: ScrollData, size: any) {
   bounds.top = rect.top - (scroll.y || 0)
   bounds.bottom = rect.bottom - (scroll.y || 0)
   bounds.left = rect.left - (scroll.x || 0)
@@ -24,13 +25,17 @@ function updateBounds(bounds: Bounds, rect: Rect, scroll: ScrollData, size: any)
   // move coordinate system so 0,0 is at center of screen
   bounds.x = bounds.left + rect.width * 0.5 - size.width * 0.5
   bounds.y = bounds.top + rect.height * 0.5 - size.height * 0.5
-  bounds.positiveYUpBottom = size.height - bounds.bottom // inverse Y
+  // inverse Y, from the bottom edge of the canvas
+  bounds.positiveYUpBottom = size.height * (1 + config.overscan) - bounds.bottom
 }
 
-function updatePosition(position: vec3, bounds: Bounds, scaleMultiplier: number) {
+export function updatePosition(position: vec3, bounds: Bounds, scaleMultiplier: number) {
   position.x = bounds.x * scaleMultiplier
   position.y = -1 * bounds.y * scaleMultiplier
 }
+
+/** For a scene that follows somebody else's tracker */
+export const NO_ELEMENT = { current: null } as unknown as MutableRefObject<HTMLElement>
 
 /**
  * Returns the current Scene position of the DOM element

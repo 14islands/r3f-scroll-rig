@@ -3,7 +3,6 @@ import { useThree, useLoader } from '@react-three/fiber'
 import { Texture, CanvasTexture, ImageBitmapLoader, TextureLoader, DefaultLoadingManager } from 'three'
 import { suspend } from 'suspend-react'
 import supportsWebP from 'supports-webp'
-import equal from 'fast-deep-equal'
 
 import { useWindowSize } from './useWindowSize'
 import { useCanvasStore } from '../store'
@@ -26,6 +25,10 @@ let hasWebpSupport: boolean = false
 supportsWebP.then((supported) => {
   hasWebpSupport = supported
 })
+
+// Refs are equal when they point to the same element. Don't compare elements by value: an <img> holds a reference to its
+// React fiber, so comparing two images with the same props walks the React tree in circles until the stack overflows.
+const sameKey = (a: any, b: any) => a === b || (!!a?.current && a.current === b?.current)
 
 function useTextureLoader() {
   // Use an ImageBitmapLoader if imageBitmaps are supported. Moves much of the
@@ -84,8 +87,8 @@ function useImageAsTexture(
         }
       })
     },
-    [imgRef, size, imgRef.current?.currentSrc, newSrcDetected],
-    { equal } // use deep-equal since size ref seems to update on route change
+    [imgRef, size.width, size.height, imgRef.current?.currentSrc, newSrcDetected],
+    { equal: sameKey }
   ) as string
 
   const LoaderProto = useTextureLoader() ? TextureLoader : ImageBitmapLoader

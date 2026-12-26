@@ -18,6 +18,6 @@
       "@14islands/r3f-scroll-rig/powerups": ["../../powerups/index.ts"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", "../../skills/**/*.tsx"],
   "exclude": [".out", ".results", ".report"]
 }

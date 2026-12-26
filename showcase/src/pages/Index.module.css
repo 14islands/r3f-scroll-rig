@@ -1,0 +1,154 @@
+.intro {
+  grid-column: 1 / span 4;
+}
+.meta {
+  grid-column: 7 / span 3;
+}
+.metaRight {
+  grid-column: 10 / span 3;
+  text-align: right;
+}
+
+.contents {
+  padding-top: 22vh;
+}
+.list {
+  border-bottom: 1px solid var(--rule);
+}
+.row {
+  position: relative;
+}
+.row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--margin);
+  right: var(--margin);
+  height: 1px;
+  background: var(--rule-strong);
+}
+.rowLink {
+  padding-block: 20px;
+  align-items: stretch;
+}
+.about {
+  grid-column: 1 / span 3;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 10px;
+  text-transform: none;
+}
+.about > :nth-child(2) {
+  font-family: var(--sans);
+}
+.about > :last-child {
+  align-self: end;
+  max-width: 34ch;
+}
+.num {
+  color: var(--accent);
+}
+/* one size for all six: the widest word fills the column */
+.word {
+  grid-column: 4 / span 5;
+  align-self: end;
+  --max: 12.6vw;
+}
+.thumb {
+  grid-column: 9 / span 4;
+}
+
+.plain {
+  padding-top: 30vh;
+  align-items: end;
+}
+.plainTitle {
+  grid-column: 1 / span 8;
+  max-width: 10ch;
+}
+.plainText {
+  grid-column: 9 / span 4;
+  display: grid;
+  gap: 28px;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-block: 1px solid var(--rule-strong);
+  text-align: left;
+}
+.led {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition: background-color 0.3s;
+}
+.led[data-on='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.colophon {
+  padding-top: 26vh;
+  padding-bottom: 96px;
+  row-gap: 32px;
+}
+.colophon p + p {
+  margin-top: 6px;
+}
+.colophon a {
+  border-bottom: 1px solid var(--rule-strong);
+}
+.colA {
+  grid-column: 1 / span 4;
+}
+.colB {
+  grid-column: 5 / span 5;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.colB p:first-child {
+  text-transform: uppercase;
+}
+.colC {
+  grid-column: 11 / span 2;
+  text-align: right;
+}
+
+@media (max-width: 800px) {
+  .intro {
+    grid-column: 1 / -1;
+  }
+  .meta {
+    grid-column: 1 / span 4;
+    margin-top: 24px;
+  }
+  .metaRight {
+    grid-column: 5 / span 2;
+    margin-top: 24px;
+  }
+  .rowLink {
+    row-gap: 20px;
+    padding-block: 18px 32px;
+  }
+  .about,
+  .word,
+  .thumb,
+  .plainTitle,
+  .plainText,
+  .colA,
+  .colB,
+  .colC {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .word {
+    --max: 26vw;
+  }
+  .plain {
+    row-gap: 28px;
+  }
+}

@@ -1,0 +1,25 @@
+.word {
+  position: relative;
+  display: block;
+  /* as wide as its container: --em is the width of the wider of the two words at 1em. Short words stop at --max */
+  font-size: min(calc(100cqw / var(--em)), var(--max, 1000px));
+  font-weight: 700;
+  line-height: 0.74;
+  letter-spacing: 0.012em;
+  white-space: nowrap;
+  font-feature-settings: normal;
+  font-kerning: none;
+}
+.box {
+  container-type: inline-size;
+}
+.word > span {
+  display: block;
+}
+/* the second word is only measured: this is where the letters go when they turn */
+.word > .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+}

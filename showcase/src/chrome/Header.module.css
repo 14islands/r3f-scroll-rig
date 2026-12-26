@@ -1,0 +1,158 @@
+.header {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header);
+  align-items: center;
+  color: var(--fg);
+  /* not quite opaque: once an opaque bar over the canvas gets its own layer, Chromium's software compositor leaves out
+     as many rows of the canvas at the opposite end */
+  background: color-mix(in srgb, var(--bg) 99.5%, transparent);
+  transition:
+    color 0.6s var(--ease-in-out),
+    background-color 0.6s var(--ease-in-out),
+    transform 0.9s var(--ease-out);
+  pointer-events: none;
+}
+/* comes in when the loader has gone */
+.header[data-hidden='true'] {
+  transform: translateY(-100%);
+}
+.header::after {
+  content: '';
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  bottom: 0;
+  height: 1px;
+  background: var(--rule);
+}
+.header > * {
+  pointer-events: auto;
+}
+
+.mark {
+  grid-column: 1 / span 3;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  white-space: nowrap;
+}
+.glyph {
+  flex: none;
+  position: relative;
+  width: 9px;
+  height: 18px;
+  background: currentColor;
+  transition: transform 0.6s var(--ease-out);
+}
+.glyph::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  bottom: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mark:hover .glyph {
+  transform: scaleY(0.6);
+  transform-origin: bottom;
+}
+
+.nav {
+  grid-column: 4 / span 6;
+  display: flex;
+  justify-content: space-between;
+}
+.item {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+  color: var(--fg-3);
+  transition: color 0.3s;
+}
+.item:hover,
+.item[aria-current='page'] {
+  color: var(--fg);
+}
+.item::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.6s var(--ease-out);
+}
+.item:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+.item[aria-current='page'] .num {
+  color: var(--accent);
+}
+
+.toggles {
+  grid-column: 10 / span 3;
+  display: flex;
+  justify-content: flex-end;
+}
+.desktop {
+  display: flex;
+  gap: 18px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-3);
+  transition: color 0.3s;
+}
+.toggle:hover {
+  color: var(--fg);
+}
+.toggle[aria-pressed='true'] {
+  color: var(--fg);
+}
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.toggle[aria-pressed='true'] .led {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (max-width: 1100px) {
+  .title {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .mark {
+    grid-column: 1 / span 3;
+  }
+  .nav,
+  .sub {
+    display: none;
+  }
+  .toggles {
+    grid-column: 4 / span 3;
+  }
+  .desktop {
+    display: none;
+  }
+}

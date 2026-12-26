@@ -10,6 +10,7 @@
           <li><a href="#usecanvas">UseCanvas</a></li>
           <li><a href="#scrollscene">ScrollScene</a></li>
           <li><a href="#viewportscrollscene">ViewportScrollScene</a></li>
+          <li><a href="#stickyscrollscene">StickyScrollScene</a></li>
           <li><a href="#preloadassets">PreloadAssets</a></li>
         </ul>
        <td valign="top">
@@ -18,6 +19,7 @@
           <li><a href="#usescrollrig">useScrollRig</a></li>
           <li><a href="#usescrollbar">useScrollbar</a></li>
           <li><a href="#usetracker">useTracker</a></li>
+          <li><a href="#usestickyscene">useStickyScene</a></li>
           <li><a href="#usecanvas-1">useCanvas</a></li>
           <li><a href="#useimageastexture">useImageAsTexture</a></li>
           <li><a href="#usepreloader">usePreloader</a></li>
@@ -46,6 +48,9 @@ This is the global canvas component that should stay mounted in between page loa
   globalRender?: boolean
   globalPriority?: number
   globalClearDepth?: boolean
+  scrollWithPage?: boolean | 'touch' = false // keep meshes on their elements during native scrolling
+  overscan?: number = 0 // draw past the top and bottom of the viewport, as a fraction of its height. 0.25 with "touch"
+  onError?: (error) => void // WebGL failed to start
   // and all default R3F Canvas props
 />
 ```
@@ -65,6 +70,98 @@ style={{
 }}
 ```
 
+#### Touch and other native scrolling
+
+`SmoothScrollbar` keeps the meshes in step with the page because it scrolls from JavaScript, in the frame that draws them. It leaves touch, keyboard and scrollbar dragging to the browser. The browser scrolls on its own thread: the page moves on screen first, and the canvas catches up a frame or more later. On a phone the meshes visibly trail behind the DOM.
+
+`scrollWithPage` makes the canvas part of the page instead of fixing it to the window. After each frame it's placed at the scroll position the frame was drawn for. Whatever the browser scrolls until the next frame moves the canvas and the DOM together, so the meshes stay on their elements. Native momentum, the collapsing URL bar and pull-to-refresh keep working.
+
+```jsx
+const canvas = (
+  <>
+    <GlobalCanvas scrollWithPage="touch" />
+    <SmoothScrollbar />
+  </>
+)
+```
+
+`"touch"` turns it on for devices whose main input is a finger (`pointer: coarse`), and draws an overscan of 0.25. The rig reads the device once, before the first frame. A page rendered on a server starts with a fixed canvas and gets its place while it hydrates. Your own `overscan` replaces the 0.25, and has no effect with a mouse. `true` and `false` set it for every device.
+
+##### Which canvas on phones
+
+It's off by default. What the canvas draws on a phone decides:
+
+| The canvas draws | Use |
+| --- | --- |
+| Backgrounds, page transitions, anything that stands still on screen | The fixed canvas (default). The browser moves the page over it, and nothing has to match |
+| Meshes in the place of elements: images, text, models in the layout | `scrollWithPage="touch"` |
+| Both | `scrollWithPage="touch"`. Hold the canvas for pinned sections and transitions (see below), and make backgrounds with CSS, because details in them would shake |
+
+Turning smooth scroll off on phones works with either canvas. Keep `SmoothScrollbar` mounted and pass `enabled={false}`: it reports the scroll position to the trackers, and requests the frames with `frameloop="demand"`. Without it, tracked meshes stay where they were when the page loaded. `hasSmoothScrollbar` is `false` then, so elements with `styles.hiddenWhenSmooth` show. Check `isCanvasAvailable` for scenes that should run anyway.
+
+```jsx
+// phones: native scroll, and a canvas that stands still behind the page
+const canvas = (
+  <>
+    <GlobalCanvas frameloop="demand">
+      <Background />
+    </GlobalCanvas>
+    <SmoothScrollbar enabled={!isTouch} />
+  </>
+)
+```
+
+##### With `scrollWithPage`
+
+- A fast flick can move the canvas edge into view before the next frame. The overscan draws a part of the viewport height extra above and below. At 0.25 the canvas gets 50% more pixels to fill: lower `dpr` if you need to. Wheel scrolling doesn't need overscan.
+- The canvas needs the whole page as its containing block. The rig sets `position: relative` on `<body>` if it's `static`. A positioned element between the canvas and the body has to cover the whole page.
+- `position: sticky` elements stop moving in the middle of a scroll. [StickyScrollScene](#stickyscrollscene) and [useStickyScene](#usestickyscene) have the browser hold and release the canvas in the same moment. For anything else that stands still there's `holdCanvas()`.
+- Don't switch `scrollWithPage` on and off while the page scrolls: the browser rebuilds the canvas layer, which shows as a blink.
+- Anything that stands still on screen inside a scrolling section (a fixed background seen through moving openings) has the opposite problem: it's drawn into a canvas that moves, so it jumps in every frame. Let the browser hold it with `position: sticky` behind the canvas and cut transparent holes in the canvas.
+- Give the page the same background color as the canvas. If a flick outruns the overscan, that's what shows.
+- `useThree().size` is the size of the canvas, overscan included. Use `useWindowSize()` for the size of the viewport.
+- For your own pointer handling, map to the canvas, not the window. The rig does this for `eventPrefix="client"`.
+
+`holdCanvas(owner, range)` holds the canvas still. `owner` is any unique value.
+
+```jsx
+import { holdCanvas } from '@14islands/r3f-scroll-rig'
+
+holdCanvas('transition', true) // everywhere, during a page transition
+holdCanvas('transition', false) // lets go
+holdCanvas('intro', { start: 0, end: 800 }) // between two scroll positions
+```
+
+Set a range before the page scrolls to it. With several ranges the closest one counts. Without `scrollWithPage` it does nothing.
+
+The canvas needs `overflow: clip` for this (Safari 16). Older browsers still scroll it with the page, but a held scene can shake.
+
+The alternative is Lenis' `syncTouch: true` (`<SmoothScrollbar config={{ syncTouch: true }} />`), which replaces native touch scrolling with a JavaScript imitation.
+
+#### Without WebGL
+
+The page has to work when WebGL is missing, turned off or too slow. Import the CSS once, and hide elements that a mesh replaces with the classes in `styles`. They show again when the canvas fails.
+
+```jsx
+import '@14islands/r3f-scroll-rig/css'
+import { styles, useScrollRig } from '@14islands/r3f-scroll-rig'
+```
+
+| Class | Hides the element | Shows it again when |
+| --- | --- | --- |
+| `styles.hidden` | `visibility: hidden` | the canvas fails |
+| `styles.hiddenWhenSmooth` | `visibility: hidden` | the canvas fails, or `SmoothScrollbar` is disabled |
+| `styles.transparentColor` | `color: transparent`, text stays selectable | the canvas fails |
+| `styles.transparentColorWhenSmooth` | `color: transparent`, text stays selectable | the canvas fails, or `SmoothScrollbar` is disabled |
+
+Render the WebGL part, and hide your own fallback, only when `isCanvasAvailable` from [useScrollRig](#usescrollrig) is true. Check `hasSmoothScrollbar` too if the scene should go away with `<SmoothScrollbar enabled={false} />`, for reduced motion for instance. It stays true when WebGL fails.
+
+For your own CSS, `<html>` gets `js-has-global-canvas` or `js-global-canvas-error`, and `js-smooth-scrollbar-enabled` or `js-smooth-scrollbar-disabled`. The `onError` prop is called when WebGL fails to start.
+
+WebGL that would be very slow counts as failed (`failIfMajorPerformanceCaveat`). That can include browsers without a GPU: pass `gl={{ failIfMajorPerformanceCaveat: false }}` to test in one.
+
+A browser can take the WebGL context away later, mostly on phones with the page in the background. The rig shows the hidden elements until it's back, see [when the browser takes WebGL away](#when-the-browser-takes-webgl-away).
+
 #### Children as render function
 
 You can pass a render function as the single child to `GlobalCanvas` if you want full control over where the children from `UseCanvas`/`useCanvas` appear in the scene hierarchy.
@@ -80,6 +177,26 @@ This is for useful if you want to wrap the global children in a `Suspense` to pr
     </>
   )}
 </GlobalCanvas>
+```
+
+#### When the browser takes WebGL away
+
+Browsers can drop the WebGL context of a page, mostly on phones while the page is in the background. The rig treats that like a page without WebGL until the context is back:
+
+- `isCanvasAvailable` from [useScrollRig](#usescrollrig) is `false`.
+- `<html>` gets the class `js-global-canvas-error` and loses `js-has-global-canvas`, so elements hidden with the rig's `styles` show again.
+- Children of `GlobalCanvas` stay mounted, and smooth scroll goes on.
+
+When the context is back, all of it is reversed and a frame is drawn. three.js uploads geometries, textures and shaders again. Scenes you only render when `isCanvasAvailable` is true mount again, so an intro animation in one of them plays again. What you drew into your own render targets is gone: draw it again when `isCanvasAvailable` turns `true`.
+
+To test it, run this in the console:
+
+```js
+const gl = document.querySelector('#ScrollRig-canvas canvas').getContext('webgl2')
+const ext = gl.getExtension('WEBGL_lose_context')
+ext.loseContext()
+// and later
+ext.restoreContext()
 ```
 
 ### `<SmoothScrollbar>`
@@ -173,9 +290,10 @@ const [isOpen, setIsOpen] = useState(false)
 
 return (
   <div onClick={() => setIsOpen(true)}>
-  <UseCanvas isOpen={isOpen}>
-    <MyMesh /* I will receieve all props from UseCanvas when they update */ />
-  </UseCanvas>
+    <UseCanvas isOpen={isOpen}>
+      <MyMesh /* I will receieve all props from UseCanvas when they update */ />
+    </UseCanvas>
+  </div>
 )
 ```
 
@@ -188,9 +306,10 @@ The child component is passed `scale` which can be used to match the DOM element
 ```tsx
 <ScrollScene
   track: RefObject            // DOM element to track (ref)
+  tracker?: Tracker           // follow this instead of `track`, for instance the result of useStickyScene()
   children: (props) => JSX.Element  // render function
   as?: string = "scene"       // renders as a Scene by default
-  inViewportMargin?: string = "0%"  // IntersectionObserver rootMargin
+  inViewportMargin?: string   // IntersectionObserver rootMargin. Default: the overscan of the canvas, "0%" without
   inViewportThreshold?: number = 0  // IntersectionObserver threshold
   hideOffscreen?: boolean = true // Hide scene when outside viewport
   visible?: boolean = true    // Scene visibility
@@ -219,9 +338,10 @@ scrollState: {
   progress: number // number - 0 when below viewport. 1 when above viewport
   visibility: number // number - percent of item height in view
   viewport: number // number - percent of window height scrolled since visible
+  pinned?: number // number - with useStickyScene() and StickyScrollScene: 0 when the element sticks, 1 when it lets go
 }
 inViewport: boolean // boolean set to true while in viewport (+/- inViewportMargin)
-priority: number // the parent useFrame priority
+priority: number // the parent useFrame priority (0 when GlobalCanvas has globalRender={false})
 props: any[] // tunneled from the parent
 ```
 
@@ -238,9 +358,10 @@ The child receives the same props as the ScrollScene provides.
 ```tsx
 <ViewportScrollScene
   track: RefObject            // DOM element to track (ref)
+  tracker?: Tracker           // follow this instead of `track`, for instance the result of useStickyScene()
   children: (props) => JSX.Element  // render function
   orthographic?: boolean = false // uses a perspective camera by default
-  inViewportMargin?: string = "0%"  // IntersectionObserver rootMargin
+  inViewportMargin?: string   // IntersectionObserver rootMargin. Default: the overscan of the canvas, "0%" without
   inViewportThreshold?: number = 0  // IntersectionObserver threshold
   hideOffscreen?: boolean = true // Hide scene when outside viewport
   margin?: number             // margin added outside scissor
@@ -270,6 +391,7 @@ scrollState: {
   progress: number // number - 0 when below viewport. 1 when above viewport
   visibility: number // number - percent of item height in view
   viewport: number // number - percent of window height scrolled since visible
+  pinned?: number // number - with useStickyScene() and StickyScrollScene: 0 when the element sticks, 1 when it lets go
 }
 inViewport: boolean // boolean set to true while in viewport (+/- inViewportMargin)
 priority: number // the parent useFrame priority
@@ -277,6 +399,42 @@ props: any[] // tunneled from the parent
 ```
 
 _Note: this is an abstraction on top of the <a href="#usetracker">useTracker</a> hook._
+
+### `<StickyScrollScene>`
+
+A `ScrollScene` for an element that is `position: sticky`, or inside of one. The mesh stops where the browser stops the element.
+
+```jsx
+import { StickyScrollScene } from '@14islands/r3f-scroll-rig/powerups' // needs @react-three/drei
+
+const section = (
+  <section style={{ height: '300vh' }}>
+    <div ref={el} style={{ position: 'sticky', top: 0, height: '100vh' }} />
+    <UseCanvas>
+      <StickyScrollScene track={el}>
+        {({ scale, scrollState }) => <Model scale={scale} scrollState={scrollState} />}
+      </StickyScrollScene>
+    </UseCanvas>
+  </section>
+)
+```
+
+Takes the props of `ScrollScene`, and:
+
+```tsx
+<StickyScrollScene
+  hold?: boolean = true          // hold a `scrollWithPage` canvas still while the element sticks
+  fillViewport?: boolean = false // size and position of the whole viewport instead of the element
+  stickyLerp?: number = 1        // below 1 the mesh eases to its place
+/>
+```
+
+The children get the props of a `ScrollScene`, and `parentScale`, the size of the parent of the sticky element. `scrollState` has two kinds of progress:
+
+- `progress` belongs to the parent: 0 when it enters the viewport at the bottom, 1 when it has left at the top.
+- `pinned` is 0 until the element sticks, and 1 from the moment it lets go.
+
+For a camera of its own, several meshes in one section, or a scene that places itself, use [useStickyScene](#usestickyscene).
 
 ### `<PreloadAssets>`
 
@@ -501,11 +659,11 @@ const {
     limit: number
     velocity: number
     progress: number
-    direction: string
+    direction: number // 1 forward, -1 back, 0 at rest
   },
-  scrollTo: (number | element) => void, // scroll to
+  scrollTo: (target: number | string | element, options?) => void, // scroll to a position, selector or element. Options go to Lenis scrollTo (offset, immediate, duration, easing, lock, onComplete...)
   onScroll: (cb) => unbindFunc // subscribe to scroll events
-} = useScrollbar
+} = useScrollbar()
 ```
 
 #### Use without GlobalCanvas
@@ -524,7 +682,7 @@ Hook to access current scroll rig state and functions related to rendering.
 import { useScrollRig } from '@14islands/r3f-scroll-rig'
 
 const {
-  isCanvasAvailable: boolean, // True if webgl is enabled and GlobalCanvas has been added to the page
+  isCanvasAvailable: boolean, // True if webgl is enabled and GlobalCanvas has been added to the page. False while the browser has taken WebGL away
   hasSmoothScrollbar: boolean, // True if a smooth scrollbar is currently enabled onm the DOM content
   scaleMultiplier: number, // current viewport unit scaling = 1 by default
   reflow: () => void, // tigger re-calculation of elements position (called automatically on resize), () => void
@@ -534,7 +692,7 @@ const {
   requestRender: (layers?: number[]) => void, // request the global render loop to render next frame
   renderScissor: ({ gl, scene, camera, top, left, width, height, layer, autoClear, clearDepth}) => void, // renders scene with a scissor to the canvas
   renderViewport:  ({ gl, scene, camera, top, left, width, height, layer, autoClear, clearDepth}) => void, // renders a scene inside a viewport to the canvas,
-} = useScrollRig
+} = useScrollRig()
 ```
 
 ### `useTracker`
@@ -543,14 +701,14 @@ Used internally by `ScrollScene` and `ViewportScrollScene` to track DOM elements
 
 This hook makes a single call to `getBoundingClientRect` when it mounts and then uses scroll offsets to calculate the element's position during scroll.
 
-It will not detect changes to the element size - only as a result of window resize.
+It measures again when the window or the height of `document.body` changes, not when only the element itself does. Call `reflow()` from [useScrollRig](#usescrollrig) in that case.
 
 It returns `scale` and `position` in Three.js units. `position` is not reactive to avoid expensive re-renders, so you need to read its properties in a rAF or on scroll.
 
 ```ts
 
 interface TrackerOptions {
-  rootMargin?: string = "50%" // IntersectionObserver
+  rootMargin?: string = "0%" // IntersectionObserver
   threshold?: number = 0 // IntersectionObserver
   autoUpdate?: boolean = true // auto updates position/bounds/scrollState on scroll
 }
@@ -572,8 +730,8 @@ interface Tracker {
 
 ```js
 position.x === position[0]
-position.xy => [x,y]
-scale.xy.min() => Math.min(scale.x, scale.y)
+position.xy // [x, y]
+scale.xy.min() // Math.min(scale.x, scale.y)
 ```
 
 The `scrollState` is also passed down to the children of `ScrollScene` and `ViewportScrollScene`:
@@ -584,8 +742,74 @@ export interface ScrollState {
   progress: number
   visibility: number
   viewport: number
+  pinned?: number // only from useStickyScene and StickyScrollScene
 }
 ```
+
+### `useStickyScene`
+
+[useTracker](#usetracker) for an element that is `position: sticky`, or inside of one. `StickyScrollScene` is built on it. Three uses:
+
+```jsx
+import { ScrollScene, ViewportScrollScene, useScrollRig, useStickyScene } from '@14islands/r3f-scroll-rig'
+
+// 1. A pinned scene with a camera and lights of its own
+function PinnedModel({ track }) {
+  const sticky = useStickyScene(track)
+  return (
+    <ViewportScrollScene track={track} tracker={sticky} hud camera={{ fov: 20 }}>
+      {({ scale, scrollState }) => <Model scale={scale} scrollState={scrollState} />}
+    </ViewportScrollScene>
+  )
+}
+
+// 2. Several meshes in one pinned section: render one of these for each element
+function PinnedImage({ track }) {
+  const sticky = useStickyScene(track)
+  return (
+    <ScrollScene track={track} tracker={sticky}>
+      {({ scale }) => <Image scale={scale} />}
+    </ScrollScene>
+  )
+}
+
+// 3. Your own scene. Leave out the frame callback if you only want to hold the canvas
+function PinnedGroup({ track, children }) {
+  const group = useRef()
+  const { position, scrollState } = useStickyScene(track)
+  const { requestRender } = useScrollRig()
+  useFrame(() => {
+    if (!scrollState.inViewport) return
+    group.current.position.set(position.x, position.y, 0)
+    group.current.rotation.y = scrollState.pinned * Math.PI
+    requestRender() // ScrollScene does this for its children
+  })
+  return <group ref={group}>{children}</group>
+}
+```
+
+```ts
+const sticky: StickyTracker = useStickyScene(track: MutableRefObject<HTMLElement>, options?: StickySceneOptions)
+
+interface StickySceneOptions {
+  hold?: boolean = true // hold a `scrollWithPage` canvas still while the element sticks
+  fillViewport?: boolean = false // track the whole viewport instead of the element
+  rootMargin?: string // IntersectionObserver. Default: the overscan of the canvas
+  threshold?: number = 0 // IntersectionObserver
+}
+
+interface StickyTracker extends Tracker {
+  // rect: where the element is on the page while nothing sticks
+  // bounds, position: where it is on screen, updated on scroll
+  scrollState: ScrollState & { pinned: number } // 0 when it sticks, 1 when it lets go. The rest is about the parent
+  area: Tracker & { track: RefObject<HTMLElement> } // the parent of the sticky element
+}
+```
+
+- The element has to stick to the top: `position: sticky` with a `top`. One that never sticks, for instance because a media query turns it off, is followed like any other.
+- It measures when it mounts, and again when the window or the height of the page changes. Call `reflow()` from [useScrollRig](#usescrollrig) after other changes.
+- The hold is set at that moment and released on unmount. Only one range is held at a time, so elements that stick next to each other should do it between the same scroll positions.
+- While the canvas is held, meshes on elements that scroll trail behind again. Don't show both at once for long.
 
 ### `useCanvas`
 
@@ -610,7 +834,7 @@ if `dispose` is set to `false` - objects will never unmount from the canvas.
 Returns a function that can be used to update the props of the `object` at any time.
 
 ```jsx
-import { useCanvas } from '@14islands/r3f-scroll-rig';
+import { useCanvas } from '@14islands/r3f-scroll-rig'
 
 function MyMesh() {
   return (
@@ -621,10 +845,9 @@ function MyMesh() {
 }
 
 function MyComponent() {
-  useCanvas(<MyMesh/>);
-  return ...
+  useCanvas(<MyMesh />)
+  return null
 }
-
 ```
 
 ### `useImageAsTexture`
@@ -655,7 +878,7 @@ _Experimental._ State of `<PreloadAssets>`, from anywhere in the app (DOM or can
 
 ```ts
 const { ready, progress, loaded, total, errors } = usePreloader()
-const ready = usePreloader((s) => s.ready)
+const isReady = usePreloader((s) => s.ready)
 
 ready: boolean // every critical asset loaded or failed, and uploaded. Never goes back to false
 progress: number // 0..1 over the critical group, weighted by bytes. Never decreases, 1 exactly when ready

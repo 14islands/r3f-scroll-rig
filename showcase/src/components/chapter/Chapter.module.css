@@ -1,0 +1,227 @@
+/* ----------------------------------------------------------------------------
+   Chapter opening, on a WordStage
+---------------------------------------------------------------------------- */
+
+.kicker {
+  grid-column: 1 / span 5;
+}
+.summary {
+  grid-column: 1 / span 5;
+  margin-top: 22px;
+  max-width: 24ch;
+}
+/* the word stands in front of the lower edge of the photo */
+.heroImage {
+  position: absolute;
+  top: 0;
+  right: var(--margin);
+  width: calc((100% - 2 * var(--margin) - 11 * var(--gutter)) / 12 * 6 + 5 * var(--gutter));
+  height: 58svh;
+}
+
+/* ----------------------------------------------------------------------------
+   Sections
+---------------------------------------------------------------------------- */
+
+.section {
+  position: relative;
+  padding-top: 22vh;
+}
+.sectionHead {
+  position: relative;
+  align-items: start;
+  padding-top: 18px;
+}
+.sectionHead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--margin);
+  right: var(--margin);
+  height: 1px;
+  background: var(--rule-strong);
+}
+.index {
+  grid-column: 1 / span 2;
+}
+.sectionTitle {
+  grid-column: 3 / span 5;
+  padding-right: 2vw;
+}
+.sectionText {
+  grid-column: 9 / span 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.sectionText p + p {
+  margin-top: 0.8em;
+}
+.api {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-transform: none;
+}
+.api code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 11px;
+  color: var(--fg);
+}
+
+/* ----------------------------------------------------------------------------
+   Next chapter
+---------------------------------------------------------------------------- */
+
+.next {
+  position: relative;
+  margin-top: 30vh;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+.next::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--margin);
+  right: var(--margin);
+  height: 1px;
+  background: var(--rule-strong);
+}
+.nextLink {
+  position: absolute;
+  inset: 0;
+}
+/* the same place as in the opening of the next page (.top in WordStage.module.css) */
+.nextLink .heroImage {
+  top: calc(var(--header) + 24px);
+}
+.nextLabel {
+  position: absolute;
+  inset: calc(var(--header) + 24px) 0 auto;
+}
+.arrow {
+  display: inline-block;
+  color: var(--accent);
+  transition: transform 0.8s var(--ease-out);
+}
+.nextLink:hover .arrow {
+  transform: translateX(0.6em);
+}
+
+/* ----------------------------------------------------------------------------
+   Demo building blocks, shared by the chapter pages
+---------------------------------------------------------------------------- */
+
+.demo {
+  margin-top: 9vh;
+  align-items: start;
+}
+
+/* key / value readouts */
+.readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 2ch;
+  row-gap: 0;
+  align-content: start;
+  border-top: 1px solid var(--rule);
+}
+.readout > * {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.readout dt {
+  color: var(--fg-3);
+}
+.readout dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* horizontal meter: --v from 0 to 1 */
+.meter {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin-top: 6px;
+  background: var(--rule-strong);
+}
+.meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(var(--v, 0));
+  transform-origin: left;
+}
+
+/* segmented controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.control {
+  padding: 7px 11px 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 99px;
+  color: var(--fg-2);
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    background-color 0.3s;
+}
+.control:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+.control[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+/* pill shown on a demo, pinned to a corner of its frame */
+.tag {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  padding: 4px 7px 3px;
+  background: var(--bg);
+  color: var(--fg);
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .kicker,
+  .summary,
+  .index,
+  .sectionTitle,
+  .sectionText {
+    grid-column: 1 / -1;
+  }
+  .summary {
+    margin-top: 12px;
+    font-size: 19px;
+    max-width: 30ch;
+  }
+  .heroImage {
+    --above: 156px;
+    top: var(--above);
+    left: var(--margin);
+    width: auto;
+    height: calc(100svh - var(--header) - 24px - var(--above) - var(--hud) - 100px);
+  }
+  .nextLink .heroImage {
+    top: calc(var(--header) + 24px + var(--above));
+  }
+  .sectionTitle,
+  .sectionText {
+    margin-top: 16px;
+  }
+}

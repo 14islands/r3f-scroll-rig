@@ -1,0 +1,139 @@
+.summary {
+  grid-column: 1 / span 3;
+  align-self: start;
+}
+.table {
+  grid-column: 5 / -1;
+  border-top: 1px solid var(--rule-strong);
+}
+.thead,
+.trow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9ch 8ch 8ch;
+  gap: 2ch;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+/* file names */
+.trow > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trow {
+  text-transform: none;
+  color: var(--fg-3);
+  transition: color 0.4s;
+}
+.trow[data-status='loaded'] {
+  color: var(--fg);
+}
+.trow[data-status='loading'] .status {
+  color: var(--accent);
+}
+.status {
+  text-align: right;
+}
+
+.timeline {
+  margin-top: 10vh;
+  row-gap: 32px;
+}
+.waterfall {
+  overflow-x: clip;
+  --label: 22ch;
+  grid-column: 1 / -1;
+  position: relative;
+  padding-top: 34px;
+  text-transform: none;
+}
+.lanes {
+  border-bottom: 1px solid var(--rule-strong);
+}
+.lane {
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  align-items: center;
+  height: 28px;
+  border-top: 1px solid var(--rule);
+}
+.laneLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  position: relative;
+  height: 100%;
+}
+.bar {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--fg);
+  transform-origin: left;
+  animation: bar-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.barTime {
+  position: absolute;
+  top: 50%;
+  transform: translate(8px, -50%);
+}
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.events {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--label);
+  right: 0;
+  pointer-events: none;
+}
+.event {
+  position: absolute;
+  top: calc(var(--i) * 11px);
+  bottom: 0;
+  border-left: 1px solid var(--accent);
+  color: var(--accent);
+}
+.event > span {
+  position: absolute;
+  top: -2px;
+  left: 6px;
+  white-space: nowrap;
+  background: var(--bg);
+  padding-right: 4px;
+}
+/* no room on the right */
+.event[data-end='true'] > span {
+  left: auto;
+  right: 6px;
+  padding: 0 0 0 4px;
+}
+.axisLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-left: var(--label);
+  padding-top: 8px;
+}
+.timelineReadout {
+  grid-column: 9 / span 4;
+  margin-top: 24px;
+}
+
+@media (max-width: 800px) {
+  .summary,
+  .table,
+  .timelineReadout {
+    grid-column: 1 / -1;
+  }
+  .waterfall {
+    --label: 13ch;
+  }
+}

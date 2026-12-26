@@ -1,13 +1,13 @@
 import React, { useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { Mesh } from 'three'
 
-import { ScrollScene, useScrollRig } from '@14islands/r3f-scroll-rig'
+import { ScrollScene, useScrollRig, useWindowSize } from '@14islands/r3f-scroll-rig'
 
 // Parallax group inside ScrollScene
 const ParallaxGroup = ({ children, scrollState, parallax }: any) => {
   const mesh = useRef<Mesh>(null!)
-  const size = useThree((s) => s.size)
+  const size = useWindowSize() // the viewport: the canvas can be taller (`overscan`)
   const { scaleMultiplier } = useScrollRig()
 
   useFrame(() => {

@@ -1,19 +1,21 @@
 import React, { useEffect, useState, useCallback, MutableRefObject, ReactNode } from 'react'
-import { Scene } from 'three'
+import { Scene, Vector3 } from 'three'
 import { useFrame, createPortal, useThree } from '@react-three/fiber'
 
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { config } from '../config'
 import { useScrollRig } from '../hooks/useScrollRig'
 import { DebugMesh } from './DebugMesh'
-import { useTracker } from '../hooks/useTracker'
-import type { Tracker } from '../hooks/useTrackerTypes'
+import { NO_ELEMENT, useTracker } from '../hooks/useTracker'
+import type { StickyTracker, Tracker } from '../hooks/useTrackerTypes'
 import { PerspectiveCamera } from './PerspectiveCamera'
 import { OrthographicCamera } from './OrthographicCamera'
 import type { ScrollState } from '../hooks/useTrackerTypes'
 
 interface IViewportScrollScene {
   track: MutableRefObject<HTMLElement>
+  /** follow this instead of `track`, for instance the result of useStickyScene() */
+  tracker?: Tracker
   children: (state: ViewportScrollSceneChildProps) => ReactNode
   margin?: number
   inViewportMargin?: string
@@ -67,6 +69,7 @@ const Viewport = ({
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const get = useThree((state) => state.get)
+  const set = useThree((state) => state.set)
   const setEvents = useThree((state) => state.setEvents)
 
   const { renderViewport } = useScrollRig()
@@ -82,6 +85,14 @@ const Viewport = ({
 
   // The tracker re-measured (resize, reflow): bounds changed outside of scrolling, ask for a frame
   useLayoutEffect(() => {
+    // R3F 9 only injects the portal's `size` when the parent store changes: a scene mounted or re-measured while the
+    // canvas is settled kept its old size (0x0 on mount) and the camera didn't fit the element. Set it on the portal
+    // store (its `setSize` would resize the canvas)
+    const { size, viewport, camera } = get()
+    if (size.width !== bounds.width || size.height !== bounds.height) {
+      const next = { ...size, width: bounds.width, height: bounds.height }
+      set({ size: next, viewport: { ...viewport, ...viewport.getCurrentViewport(camera, new Vector3(), next) } })
+    }
     invalidate()
   }, [rect, scale])
 
@@ -137,6 +148,7 @@ const Viewport = ({
 
 function ViewportScrollScene({
   track,
+  tracker,
   margin = 0, // Margin outside viewport to avoid clipping vertex displacement (px)
   inViewportMargin,
   inViewportThreshold,
@@ -145,10 +157,12 @@ function ViewportScrollScene({
 }: IViewportScrollScene) {
   const [scene] = useState(() => new Scene())
 
-  const { bounds, ...trackerProps } = useTracker(track, {
-    rootMargin: inViewportMargin,
+  const own = useTracker(tracker ? NO_ELEMENT : track, {
+    // with overscan the canvas shows more than the viewport: draw what's there
+    rootMargin: inViewportMargin ?? `${config.overscan * 100}%`,
     threshold: inViewportThreshold,
   })
+  const { bounds, area, ...trackerProps } = (tracker || own) as StickyTracker
 
   // From: https://github.com/pmndrs/drei/blob/d22fe0f58fd596c7bfb60a7a543cf6c80da87624/src/web/View.tsx#L80
   const compute = useCallback(

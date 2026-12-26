@@ -20,6 +20,10 @@ jobs:
 
       - run: yarn install --frozen-lockfile
 
+      # TypeScript 5: the repo's 4.9 can't parse the @types/three that drei installs
+      - run: npx -p typescript@5 tsc --noEmit -p .
+      - run: npx -p typescript@5 tsc -p test/e2e
+
       # types and file paths of every entry, as an app resolves them from the packed tarball
       - run: yarn test:package
 
