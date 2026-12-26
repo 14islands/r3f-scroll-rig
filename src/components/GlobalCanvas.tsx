@@ -1,4 +1,4 @@
-import React, { CSSProperties, ReactNode, startTransition, useCallback, useRef } from 'react'
+import React, { CSSProperties, ReactNode, startTransition, useCallback, useRef, useState } from 'react'
 import { Canvas, Props } from '@react-three/fiber'
 import { ResizeObserver as Polyfill } from '@juggle/resize-observer'
 import { parse } from 'query-string'
@@ -36,8 +36,25 @@ interface IGlobalCanvas extends Omit<Props, 'children'> {
   globalRender?: boolean
   globalPriority?: number
   globalClearDepth?: boolean
-  scrollWithPage?: boolean
+  /**
+   * Makes the canvas part of the page, so meshes stay on their elements during native scrolling. "touch": on touch
+   * devices only, with an `overscan` of 0.25 unless it's set
+   */
+  scrollWithPage?: boolean | 'touch'
   overscan?: number
+}
+
+const TOUCH_OVERSCAN = 0.25
+
+/**
+ * `scrollWithPage="touch"`: the server doesn't know the device, so the first render is the one for a mouse. The layout
+ * effect corrects it before the browser paints, and before R3F has a WebGL context to draw with.
+ * Only asked once: a mouse that's connected to a tablet later must not move the canvas in the middle of a scroll.
+ */
+function useTouchDevice() {
+  const [touch, setTouch] = useState(false)
+  useLayoutEffect(() => setTouch(window.matchMedia('(pointer: coarse)').matches), [])
+  return touch
 }
 
 // The clipping parent covers the whole page: a canvas at the end of the page can't make the page longer.
@@ -86,10 +103,16 @@ const GlobalCanvasImpl = ({
   globalRender = true,
   globalPriority = config.PRIORITY_GLOBAL,
   globalClearDepth = false,
-  scrollWithPage = false,
-  overscan = 0,
+  scrollWithPage: scrollWithPageProp = false,
+  overscan: overscanProp,
   ...props
 }: Omit<IGlobalCanvas, 'onError'>) => {
+  const touchDevice = useTouchDevice()
+  const onlyTouch = scrollWithPageProp === 'touch'
+  const scrollWithPage = scrollWithPageProp === 'touch' ? touchDevice : scrollWithPageProp
+  // a fixed canvas has no use for the overscan of the touch version
+  const overscan = onlyTouch ? (touchDevice ? (overscanProp ?? TOUCH_OVERSCAN) : 0) : (overscanProp ?? 0)
+
   const useGlobalRenderer = useCanvasStore((state) => state.globalRender)
 
   // enable debug mode

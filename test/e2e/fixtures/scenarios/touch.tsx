@@ -2,7 +2,8 @@
 // Every box has its left half painted by the DOM and its right half by a tracked mesh, so a screenshot of the page shows
 // how far they are apart. Tests read screenshots, not the drawing buffer: only the compositor knows where things are.
 //
-// URL params: page (scrollWithPage), overscan=N, frameMs=N, n=N
+// URL params: page (scrollWithPage), page=touch, overscan=N, frameMs=N, n=N
+//             bare: no SmoothScrollbar, native: it's disabled, background: something that stands still in the canvas
 //             sticky: starts with a sticky section, hold: with holdCanvas() for it
 // Controls: page, everywhere (holdCanvas(true))
 import React, { useEffect, useLayoutEffect, useRef } from 'react'
@@ -16,7 +17,7 @@ import {
   useWindowSize,
   ViewportScrollScene,
 } from '@14islands/r3f-scroll-rig'
-import { TestCanvas, BoxMesh, bool, num, rig, useControl } from '../harness'
+import { TestCanvas, BoxMesh, bool, num, pageParam, rig, useControl } from '../harness'
 import { TestScrollbar } from './basic'
 
 function SlowFrames({ ms }: { ms: number }) {
@@ -92,9 +93,19 @@ function StickyMesh() {
   )
 }
 
+// A box at the same place on screen, whatever the page does
+function Background() {
+  const size = useWindowSize()
+  return (
+    <group position={[340 - size.width / 2, size.height / 2 - 350, 0]}>
+      <BoxMesh name="background" color="#0000ff" scale={[60, 200, 1] as any} />
+    </group>
+  )
+}
+
 export default function Touch() {
   const root = useRef<HTMLDivElement>(null!)
-  const page = useControl('page', bool('page'))
+  const page = useControl('page', pageParam())
   const everywhere = useControl('everywhere', false)
   useEffect(() => holdCanvas('everywhere', everywhere), [everywhere])
   return (
@@ -102,8 +113,9 @@ export default function Touch() {
       <TestCanvas eventSource={root} eventPrefix="client" scrollWithPage={page}>
         {num('frameMs') ? <SlowFrames ms={num('frameMs')} /> : null}
         {bool('sticky') ? <StickyMesh /> : null}
+        {bool('background') ? <Background /> : null}
       </TestCanvas>
-      <TestScrollbar />
+      {bool('bare') ? null : <TestScrollbar />}
       <div id="content" style={{ position: 'relative', zIndex: 1, paddingBottom: 200 }}>
         {bool('sticky') ? <StickySection /> : null}
         {Array.from({ length: num('n', 24) }, (_, i) => (

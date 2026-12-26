@@ -74,6 +74,15 @@ export const CanvasPosition = ({ element, scrollWithPage, overscan, eventPrefix 
 
   useFrame(place)
 
+  // The browser moves the canvas with the page until the next frame puts it back: without frames it scrolls off screen.
+  // SmoothScrollbar asks for them, also when it's disabled. A page can be without one
+  useEffect(() => {
+    if (!scrollWithPage) return
+    const onScroll = () => invalidate()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [scrollWithPage, invalidate])
+
   // the rail moves in the next frame, together with the meshes
   useEffect(() => (scrollWithPage ? onHoldChange(() => invalidate()) : undefined), [scrollWithPage, invalidate])
 
