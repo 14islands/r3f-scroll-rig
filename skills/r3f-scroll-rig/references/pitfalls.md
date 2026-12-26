@@ -5,7 +5,8 @@
 | What you see | Cause and fix |
 | --- | --- |
 | No canvas in a VM or a browser without GPU, the HTML fallback shows | WebGL on the CPU can count as too slow. `gl={{ failIfMajorPerformanceCaveat: false }}`, for tests only |
-| Images are gone after the phone was locked or the page was in the background | The browser took the WebGL context. See `handleContextLoss` in `examples/SiteCanvas.tsx` |
+| Images are gone after the phone was locked or the page was in the background | The browser took the WebGL context. The rig sets `isCanvasAvailable` to `false` and shows elements hidden with `styles` until it's back. Elements you hide with your own CSS stay hidden: use `html:not(.js-global-canvas-error)` in the selector |
+| After that, one effect stays empty while the rest is back | It lives in a render target of your own. Draw it again when `isCanvasAvailable` turns `true` |
 | Neither mesh nor fallback without WebGL | `hasSmoothScrollbar` is still true. Check `isCanvasAvailable` too |
 | The canvas runs and nothing shows | A section, wrapper or `main` has an opaque background in front of it. Put the color on `<body>` |
 | | The element has no height yet. Give it an `aspect-ratio` |
@@ -34,6 +35,8 @@
 | Off after fonts, images or an accordion changed the page | The rig notices when the height of `<body>` changes. For anything else call `reflow()` from `useScrollRig()` |
 | Off by a CSS transform | The tracker measures once and follows the scroll position. Animate the mesh, or a child of the tracked element |
 | Everything 100 times too big or small | A constant without `scaleMultiplier`. Use the `scale` from the scene |
+| Meshes stay where they were when the page loaded, and the page scrolls | There's no `SmoothScrollbar`. Mount it with `enabled={false}` for native scroll |
+| `StickyScrollScene` draws nothing or never sticks | The element, or a parent of it, needs `position: sticky` and a `top`. `bottom` and `left` aren't supported |
 | Vertically off on phones only | `useThree().size` includes the overscan. Use `useWindowSize()` |
 | A 3D object leans, or shows its side, away from the center of the screen | A 50 degree camera. `camera={{ fov: 20 }}` on `GlobalCanvas` |
 | Light on a model changes while it scrolls | The light is inside the scene and moves with it, its target doesn't. Put lights in a child of `GlobalCanvas`, or use `ViewportScrollScene` |
@@ -44,9 +47,12 @@
 
 | What you see | Cause and fix |
 | --- | --- |
-| Meshes trail the page on touch | The canvas is fixed. `scrollWithPage`, see touch.md |
-| One thing jumps back and forth on touch, the rest is fine | It should stand still but is drawn into a canvas that moves. `holdCanvas()` or `position: sticky`, see touch.md |
-| Blinks when a section sticks or lets go | `scrollWithPage` is toggled, or `holdCanvas()` is called too late. Set the range when you measure |
+| Meshes trail the page on touch | The canvas is fixed. `scrollWithPage="touch"`, see touch.md |
+| A background shakes on touch | It's drawn into a canvas that moves with the page. Leave `scrollWithPage` out if the canvas has nothing on elements there, or make the background with CSS |
+| One thing jumps back and forth on touch, the rest is fine | It should stand still but is drawn into a canvas that moves. `useStickyScene()`, `holdCanvas()` or an `<img>` with `position: sticky`, see touch.md |
+| Blinks when a section sticks or lets go | `scrollWithPage` is toggled, or `holdCanvas()` is called too late. `useStickyScene()` sets the range when it measures |
+| A pinned scene jumps by a few px when it sticks or lets go | Something else holds another range at the same time, or the section changed height after it was measured. Remove your own `holdCanvas()`, call `reflow()` |
+| A pinned animation is halfway when the section sticks | It reads `scrollState.progress`, which starts when the parent enters the screen. Use `scrollState.pinned` |
 | White flash on a fast flick | The page color isn't the canvas color, or there's no `overscan` |
 | Stutters in the first scroll past an image | It's uploaded to the GPU at that moment. `PreloadAssets`, or smaller images |
 | Stutters when a scene first shows | Its shader compiles then. `compileScene()`, which needs a mounted `<PreloadAssets>`. three's own `compile()` skips hidden objects, and calling `preloadScene()` often makes it worse |
