@@ -157,6 +157,10 @@ html.js-has-global-canvas .photo {
   height: 100%;
   object-fit: cover;
 }
+/* No WebGPU, or the sand is switched off. The rig's class only knows about a canvas that failed */
+html:not(.js-has-global-canvas) .photo img {
+  visibility: visible;
+}
 .mould {
   padding: 26svh var(--margin) 0;
 }
@@ -267,7 +271,12 @@ input[type='range'] {
   font-weight: 560;
 }
 .install code {
-  font: 500 14px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font:
+    500 14px/1.4 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
 }
 .credits {
   padding: 18px var(--margin) 22px;

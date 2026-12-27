@@ -215,11 +215,15 @@ export function Sand({ grains, stride, overscan }: { grains: number; stride: num
     if (now - readback.current.at > 200 && !readback.current.busy) {
       readback.current = { busy: true, at: now }
       const { station } = place
-      void simulation.readCounts(renderer).then((counts) => {
-        readback.current.busy = false
-        // from before the station changed
-        if (director.current.station === station && director.current.since > 0.1) useSand.setState({ counts, station })
-      })
+      simulation.readCounts(renderer).then(
+        (counts) => {
+          readback.current.busy = false
+          // from before the station changed
+          if (director.current.station === station && director.current.since > 0.1)
+            useSand.setState({ counts, station })
+        },
+        () => {} // the canvas is gone, and the buffer with it
+      )
     }
     if (useSand.getState().awake !== awake) useSand.setState({ awake })
   }, 10)

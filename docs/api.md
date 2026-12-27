@@ -200,6 +200,14 @@ import { styles, useScrollRig } from '@14islands/r3f-scroll-rig'
 
 Render the WebGL part, and hide your own fallback, only when `isCanvasAvailable` from [useScrollRig](#usescrollrig) is true. Check `hasSmoothScrollbar` too if the scene should go away with `<SmoothScrollbar enabled={false} />`, for reduced motion for instance. It stays true when WebGL fails.
 
+If you leave the `GlobalCanvas` out on purpose, for browsers without WebGPU or behind a switch, nothing failed and these classes keep hiding the elements. Show them with CSS:
+
+```css
+html:not(.js-has-global-canvas) .my-image {
+  visibility: visible;
+}
+```
+
 For your own CSS, `<html>` gets `js-has-global-canvas` or `js-global-canvas-error`, and `js-smooth-scrollbar-enabled` or `js-smooth-scrollbar-disabled`. The `onError` prop is called when WebGL fails to start.
 
 WebGL that would be very slow counts as failed (`failIfMajorPerformanceCaveat`). That can include browsers without a GPU: pass `gl={{ failIfMajorPerformanceCaveat: false }}` to test in one.
