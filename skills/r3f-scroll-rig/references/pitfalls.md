@@ -24,6 +24,7 @@
 | --- | --- |
 | A button changes nothing until you scroll | `frameloop="demand"`: call `invalidate()` after writing uniforms, starting a tween or handling the pointer |
 | An animation plays one frame and stops | Call `invalidate()` in every `useFrame` while it runs. From a global effect (`addEffect`) it only gets the current frame |
+| A react-spring animation freezes partway, and goes on when you scroll | `@react-spring/three` calls `onChange` from a global effect, see the line above. `onChange: () => queueMicrotask(() => invalidate())` asks for the next frame |
 | An animation jumps when it starts | `delta` contains the pause before it. `Math.min(delta, 0.05)` |
 | New state or props don't arrive | Pass them on `<UseCanvas>`, see SKILL.md |
 | A context is empty inside the canvas | It's another React tree. Read the context in the DOM component and pass the value as a prop |
@@ -36,6 +37,7 @@
 | Off by a CSS transform | The tracker measures once and follows the scroll position. Animate the mesh, or a child of the tracked element |
 | Everything 100 times too big or small | A constant without `scaleMultiplier`. Use the `scale` from the scene |
 | Meshes stay where they were when the page loaded, and the page scrolls | There's no `SmoothScrollbar`. Mount it with `enabled={false}` for native scroll |
+| `scrollTo()` scrolls the wrong thing, or meshes jump when a chat or a modal scrolls | Two scrollbars share the global state. The box often needs none: `overflow: auto` will do. Otherwise `updateGlobalState={false}` on the one in the box, and scroll it through its `ref` |
 | `StickyScrollScene` draws nothing or never sticks | The element, or a parent of it, needs `position: sticky` and a `top`. `bottom` and `left` aren't supported |
 | Vertically off on phones only | `useThree().size` includes the overscan. Use `useWindowSize()` |
 | A 3D object leans, or shows its side, away from the center of the screen | A 50 degree camera. `camera={{ fov: 20 }}` on `GlobalCanvas` |
@@ -73,6 +75,12 @@
 | A preloaded asset loads again | The cache key is the loader class plus the URLs. drei uses the loaders of `three-stdlib`, so pass those classes to `PreloadAssets`. `useTexture([a, b])` and `useTexture(a)` are different entries |
 | Progress jumps | Give the entries of the manifest a `size` in bytes |
 | It's unclear what loads when | `recordAssets()` and `assetReport()` in development, see `docs/api.md` |
+
+## Installing and building
+
+| What you see | Cause and fix |
+| --- | --- |
+| `'BatchedMesh' is not exported from 'three'` | drei 9.95 and newer needs three 0.159. Update three, or stay on drei 9.78 to 9.94 |
 
 ## Look inside
 

@@ -49,7 +49,7 @@ Further reading: [Progressive Enhancement with WebGL and React](https://medium.c
 
 `yarn add @14islands/r3f-scroll-rig @react-three/fiber three`
 
-React, `@react-three/fiber`, `three` and `@react-three/drei` (for the powerups) are peer dependencies, so the app picks their versions. Tested with R3F 8.18 or 9.8+, React 18.2 or 19, three 0.144 and up, drei 9.122 or 10.7+. Lenis is a regular dependency (`^1.3.29`).
+React, `@react-three/fiber`, `three` and `@react-three/drei` (for the powerups) are peer dependencies, so the app picks their versions. Tested with R3F 8.18 or 9.8+, React 18.2 or 19, three 0.144 and up, drei 9.78 or 10.7+. drei 9.95 and newer needs three 0.159. Lenis is a regular dependency (`^1.3.29`).
 
 ## Working with a coding agent 🤖
 

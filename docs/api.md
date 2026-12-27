@@ -138,6 +138,21 @@ The canvas needs `overflow: clip` for this (Safari 16). Older browsers still scr
 
 The alternative is Lenis' `syncTouch: true` (`<SmoothScrollbar config={{ syncTouch: true }} />`), which replaces native touch scrolling with a JavaScript imitation.
 
+#### Rendering on demand
+
+With `frameloop="demand"` the canvas draws a frame when somebody asks for one. The rig asks when the page scrolls, a tracked element moves, the props of a scene change or an asset arrives. Your own animations have to ask with `invalidate()`: in every `useFrame` while they run, and after a pointer event or a uniform you set yourself.
+
+An animation library that runs in R3F's `addEffect` needs a detour. From there, `invalidate()` counts for the frame that's already being drawn (since R3F 8.17), so the animation stops partway until something else asks for a frame. `@react-spring/three` is one of them. Ask right after the current step:
+
+```tsx
+import { invalidate } from '@react-three/fiber'
+import { useSpring } from '@react-spring/three'
+
+const requestNextFrame = () => queueMicrotask(() => invalidate())
+
+const { opacity } = useSpring({ opacity: visible ? 1 : 0, onChange: requestNextFrame })
+```
+
 #### Without WebGL
 
 The page has to work when WebGL is missing, turned off or too slow. Import the CSS once, and hide elements that a mesh replaces with the classes in `styles`. They show again when the canvas fails.
@@ -238,11 +253,43 @@ function App({ Component, pageProps }: AppProps) {
   locked?: boolean = false // lock/disable scroll
   disablePointerOnScroll?: boolean = true
   horizontal?: boolean = false
+  scrollInContainer?: boolean = false // scroll <body> instead of the window
+  updateGlobalState?: boolean = true // take part in useScrollbar(), see "Several scrollbars"
+  onScroll?: ({ scroll, limit, velocity, direction, progress }) => void
   config?: object  // lenis config options
 />
 ```
 
 If you attach a ref to the SmoothScrollbar you will recieve an imperative handle with access to the Lenis instance and its functions.
+
+#### Several scrollbars
+
+A chat or a modal that scrolls on its own works with plain CSS (`overflow: auto`) and the element's own `scrollTo()` and `scroll` event. Meshes don't follow what's inside of it, so it doesn't need the rig.
+
+Mount a second `SmoothScrollbar` if you want smooth wheel scrolling in the box too. Tell Lenis which elements to use with `config`, and turn `updateGlobalState` off. Lenis needs the elements when it starts, so keep them in state:
+
+```jsx
+function Chat({ children }) {
+  const [wrapper, setWrapper] = useState(null)
+  const [content, setContent] = useState(null)
+  const scrollbar = useRef(null)
+  return (
+    <>
+      <button onClick={() => scrollbar.current.scrollTo('bottom')}>Latest message</button>
+      <div ref={setWrapper} style={{ height: 400, overflow: 'auto' }}>
+        <div ref={setContent}>{children}</div>
+      </div>
+      {wrapper && content && (
+        <SmoothScrollbar ref={scrollbar} updateGlobalState={false} config={{ wrapper, content }} />
+      )}
+    </>
+  )
+}
+```
+
+Trackers and `useScrollbar()` then stay with the page. The box scrolls through its own ref.
+
+Without that prop, `useScrollbar()` and the classes on `<html>` belong to the scrollbar that mounted last. When it unmounts, the one before it gets them back. Every scrollbar writes its position to `scroll` when it moves, and meshes follow that position, so a page with tracked meshes needs `updateGlobalState={false}` on the box.
 
 #### Use without GlobalCanvas
 

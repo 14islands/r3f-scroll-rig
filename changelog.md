@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Dependencies
-  - Breaking: peer ranges name the tested majors: `@react-three/fiber` `^8.18.0 || ^9.8.0`, `@react-three/drei` `^9.122.0 || ^10.7.0`, `react` and `react-dom` `^18.2.0 || ^19.0.0`, `three` `>=0.144.0`. They were open-ended (`>=8.0.0` and so on), which also claimed R3F 10 and drei 11. CI runs the browser suite on the oldest stack (R3F 8.18, drei 9.122, three 0.144, React 18.2, Lenis 1.3.29) and on the latest (R3F 9.8, drei 10.7, three 0.187, React 19.3).
+  - Breaking: peer ranges name the tested majors: `@react-three/fiber` `^8.18.0 || ^9.8.0`, `@react-three/drei` `^9.78.0 || ^10.7.0`, `react` and `react-dom` `^18.2.0 || ^19.0.0`, `three` `>=0.144.0`. They were open-ended (`>=8.0.0` and so on), which also claimed R3F 10 and drei 11. CI runs the browser suite on the oldest stack (R3F 8.18, drei 9.78, three 0.144, React 18.2, Lenis 1.3.29) and on the latest (R3F 9.8, drei 10.7, three 0.187, React 19.3).
+  - Fix (9.0.0-next.4): next.3 asked for drei 9.122 next to three 0.144. That drei needs three 0.159: it pulls in a `three-mesh-bvh` that imports `BatchedMesh`, so an app on an older three got build errors or warnings. The minimum is now drei 9.78. drei 9.95 and newer still needs three 0.159.
   - `lenis` `^1.3.29` (was `^1.1.9`). Before 1.3.29 a smooth scroll to a target ending in .5px never finished: `isScrolling` stayed `'smooth'` and a `demand` frameloop rendered every frame for good. Lenis stays a dependency, not a peer: the rig creates the instance and reads its internals, and the caret range already lets an app's lockfile pick any 1.x.
   - Breaking: `zustand` 5 (was 3). `useCanvasStore` and `usePreloader` are zustand 5 hooks. An equality function as second argument is ignored, a selector that returns a new object needs `useShallow` from `zustand/shallow`, and `subscribe(listener, selector)` is gone: listeners get `(state, prevState)`.
   - `react-intersection-observer` 11 (was 9). `useTracker` releases its observer on unmount, which v11 needs: without it a remounted tracker of the same element (canvas unmount and remount) got no initial entry and its mesh stayed hidden.
@@ -30,6 +31,10 @@
   - Docs: moving from hooks to a manifest, the order of events, and three ways to structure scenes (Suspense per scene, `useAsset`, gate on `ready`).
   - Tested with R3F 8 / three 0.144 and R3F 9.8 / drei 10.7 / three 0.187 / React 19. See `docs/api.md`.
 - `SmoothScrollbar`
+  - Fix (9.0.0-next.4): the scrollbar was thrown away and made again when the canvas mounted, on every page load. Children rendered through its function child mounted twice, often the whole page. It now keeps its Lenis instance and only changes the loop that runs it, also when the canvas unmounts or a smooth scroll is under way.
+  - Fix (9.0.0-next.4): with two scrollbars on a page, the one that took over `useScrollbar()` depended on when the canvas mounted. A chat next to a page scrollbar stopped scrolling to its end. The scrollbar that mounted last now has it, and the one before it gets it back when that one unmounts.
+  - Fix (9.0.0-next.4): unmounting a scrollbar with `updateGlobalState={false}` removed the `js-smooth-scrollbar-*` classes of the page's scrollbar from `<html>`.
+  - Docs: `updateGlobalState` and several scrollbars.
   - Fix: smooth scroll stopped after one frame with `frameloop="demand"` on `@react-three/fiber` >= 8.17 (incl. v9). Since 8.17, `invalidate()` from a global effect only requests the frame being rendered. The next Lenis frame is now requested from `useFrame` by a new internal `ScrollbarFrameloop` component in `GlobalCanvas`.
   - Fix: first frame after the R3F loop was idle jumped straight to the scroll target. Lenis now advances one 60Hz frame instead of the whole idle time.
   - Fix (9.0.0-next.1): that idle check treated every frame slower than 100ms as idle, so on a slow device (under 10fps while scrolling) Lenis advanced 1/60s per frame and scrolling crawled. A gap only counts as idle if Lenis was at rest after the previous frame. Found on the Cartier site under software WebGL: a wheel scroll took over 20s to settle instead of 0.9s.
@@ -39,6 +44,7 @@
   - Fix: `scrollInContainer` no longer mutates the `config` prop, and no longer passes `smoothTouch`, which Lenis 1.1 removed.
   - Fix: `scrollInContainer` with `disablePointerOnScroll` only scrolled on the first wheel event. Lenis listened on the body, which stops receiving wheel events once `<html>` has `pointer-events: none`. It now listens on `window`.
 - `GlobalCanvas`
+  - Docs: rendering on demand, and why a react-spring animation freezes partway with it.
   - Fix: unmounting the canvas left `isCanvasAvailable` set, so `SmoothScrollbar` kept waiting for R3F frames and the page stopped scrolling. Unmount now resets it and removes the `js-has-global-canvas` class.
   - Fix: when the browser took the WebGL context away (phones do it to pages in the background), the canvas went empty and the elements it replaces stayed hidden. `isCanvasAvailable` is now `false` until the context is back, and elements hidden with the rig's CSS classes show. Smooth scroll goes on with the same Lenis, and children of `GlobalCanvas` stay mounted.
   - Fix: after the context came back, the canvas stayed empty until the next scroll with `frameloop="demand"`. A frame is now requested.
@@ -89,10 +95,11 @@
   - Fix: `premultiplyAlpha` option is typed as `PremultiplyAlpha` (build failed with newer `@types/three`).
   - Fix: two `<img>` with identical props (the same photo twice on a page) crashed the canvas with "Maximum call stack size exceeded". The cache key was compared with a deep equal, which followed the first image into React's fiber tree.
 - Package
+  - Fix (9.0.0-next.4): TypeScript: `scale`, `position` and other `vec2`/`vec3` values were `any` in apps that use next.3. TypeScript 5.5+ had dropped the reference to the file that declares them.
   - Fix: TypeScript found no types for `@14islands/r3f-scroll-rig/scrollbar` (TS7016 with `moduleResolution: "bundler"`, TS2307 with `"node10"`). The `./scrollbar` export pointed `types` at `dist/scrollbar/index.d.ts`, but the build emits `dist/src/scrollbar/index.d.ts`. (#61)
   - Fix: `scrollbar/package.json` and `powerups/package.json`, read by resolvers that ignore `exports`, pointed `main` and `module` at files the build doesn't emit. Their own `exports` fields pointed inside their folders and are removed: only the root `exports` applies.
   - Known issue: with `moduleResolution: "node16"` or `"nodenext"` no entry is typed. The `.d.ts` files use relative imports without extensions, and their types are ESM-only.
-  - Tests: `yarn test:package` packs the package and type-checks every entry from the tarball with the `bundler` and `node10` resolutions. It also checks that every path in the manifests is in the package. Runs in CI.
+  - Tests: `yarn test:package` packs the package and type-checks every entry from the tarball with the `bundler` and `node10` resolutions. It checks the declarations themselves too, which `skipLibCheck` hides from an app. It also checks that every path in the manifests is in the package. Runs in CI.
 
 ## v8.15.0
 
