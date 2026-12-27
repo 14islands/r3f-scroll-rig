@@ -77,7 +77,7 @@ Before you work on WebGL or scrolling, read node_modules/@14islands/r3f-scroll-r
 
 # Getting Started 🛫
 
-1. Add `<GlobalCanvas>` to your layout. Keep it outside of your router to keep it from unmounting when navigating between pages. It covers the window in front of the page, so it needs `pointerEvents: 'none'` to let clicks through to your links. For pointer events on meshes, see <a href="#gotchas-">how to catch events from both DOM and Canvas</a>.
+1. Add `<GlobalCanvas>` to your layout. Keep it outside of your router to keep it from unmounting when navigating between pages. Pass it an element around the page as `eventSource`: R3F listens for the pointer there, so links and meshes both react, whether the canvas is in front of the page or behind it. See <a href="#gotchas-">how to catch events from both DOM and Canvas</a>.
 
 2. Add `<SmoothScrollbar/>` to your layout. In order to perfectly match WebGL objects and DOM content, the browser scroll position needs to be animated on the main thread.
 
@@ -88,18 +88,26 @@ Before you work on WebGL or scrolling, read node_modules/@14islands/r3f-scroll-r
 
 ```jsx
 // src/main.jsx
+import { useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 import '@14islands/r3f-scroll-rig/css'
 import App from './App'
 
-createRoot(document.getElementById('root')).render(
-  <>
-    <GlobalCanvas style={{ pointerEvents: 'none' }} />
-    <SmoothScrollbar />
-    <App />
-  </>
-)
+function Root() {
+  const page = useRef(null)
+  return (
+    <>
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
+      <SmoothScrollbar />
+      <div ref={page}>
+        <App />
+      </div>
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')).render(<Root />)
 ```
 
 </details>
@@ -108,16 +116,19 @@ createRoot(document.getElementById('root')).render(
 <summary>Next.js, App Router</summary>
 
 ```jsx
-// components/SiteCanvas.jsx
+// components/Shell.jsx
 'use client'
+import { useRef } from 'react'
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 import '@14islands/r3f-scroll-rig/css'
 
-export function SiteCanvas() {
+export function Shell({ children }) {
+  const page = useRef(null)
   return (
     <>
-      <GlobalCanvas style={{ pointerEvents: 'none' }} />
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
       <SmoothScrollbar />
+      <div ref={page}>{children}</div>
     </>
   )
 }
@@ -125,14 +136,13 @@ export function SiteCanvas() {
 
 ```jsx
 // app/layout.jsx
-import { SiteCanvas } from '../components/SiteCanvas'
+import { Shell } from '../components/Shell'
 
 export default function Layout({ children }) {
   return (
     <html lang="en">
       <body>
-        <SiteCanvas />
-        {children}
+        <Shell>{children}</Shell>
       </body>
     </html>
   )
@@ -148,15 +158,19 @@ Every file that imports from the scroll-rig needs `'use client'`.
 
 ```jsx
 // pages/_app.jsx
+import { useRef } from 'react'
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 import '@14islands/r3f-scroll-rig/css'
 
 export default function App({ Component, pageProps }) {
+  const page = useRef(null)
   return (
     <>
-      <GlobalCanvas style={{ pointerEvents: 'none' }} />
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
       <SmoothScrollbar />
-      <Component {...pageProps} />
+      <div ref={page}>
+        <Component {...pageProps} />
+      </div>
     </>
   )
 }
@@ -168,17 +182,23 @@ export default function App({ Component, pageProps }) {
 <summary>Gatsby.js</summary>
 
 ```jsx
-// gatsby-browser.js
+// gatsby-browser.js, and the same in gatsby-ssr.js
+import { useRef } from 'react'
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 import '@14islands/r3f-scroll-rig/css'
 
-export const wrapRootElement = ({ element }) => (
-  <>
-    <GlobalCanvas style={{ pointerEvents: 'none' }} />
-    <SmoothScrollbar />
-    {element}
-  </>
-)
+function Root({ children }) {
+  const page = useRef(null)
+  return (
+    <>
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
+      <SmoothScrollbar />
+      <div ref={page}>{children}</div>
+    </>
+  )
+}
+
+export const wrapRootElement = ({ element }) => <Root>{element}</Root>
 ```
 
 </details>
@@ -442,29 +462,34 @@ useEffect(() => {
 <details>
   <summary>How to catch events from both DOM and Canvas</summary>
 
-This is possible in R3F by re-attaching the event system to a parent of the canvas:
+Pass an element around the page as `eventSource`, as in <a href="#getting-started-">getting started</a>:
 
-```tsx
-const ref = useRef()
-return (
-  <div ref={ref}>
-    <GlobalCanvas
-      eventSource={ref} // rebind event source to a parent DOM element
-      eventPrefix="client" // use clientX/Y for a scrolling page
-      style={{
-        pointerEvents: 'none', // delegate events to wrapper
-      }}
-    />
-  </div>
-)
+```jsx
+import { useRef } from 'react'
+import { GlobalCanvas } from '@14islands/r3f-scroll-rig'
+
+function Root({ children }) {
+  const page = useRef(null)
+  return (
+    <>
+      <GlobalCanvas
+        eventSource={page} // listen on the page instead of the canvas
+        eventPrefix="client" // use clientX/Y for a scrolling page
+      />
+      <div ref={page}>{children}</div>
+    </>
+  )
+}
 ```
+
+R3F turns pointer events off on the canvas then, so the order of the layers doesn't matter. Without `eventSource` it does: a canvas in front of the page blocks your links, and meshes in a canvas behind the page get no events where the page covers them.
 
 </details>
 
 <details>
   <summary>Can I use R3F events in `ViewportScrollScene`?</summary>
 
-Yes, events will be correctly tunneled into the viewport, if you follow the steps above to re-attach the event system to a parent of the canvas.
+Yes, events will be correctly tunneled into the viewport, if you pass an `eventSource` as described above.
 
 </details>
 

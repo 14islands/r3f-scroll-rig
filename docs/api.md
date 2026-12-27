@@ -77,13 +77,27 @@ style={{
 }}
 ```
 
-The canvas is in front of the page and catches the pointer, so links under it can't be clicked. Let the pointer through:
+#### Pointer events
+
+Pass an element around the page as `eventSource`. R3F listens there and turns pointer events off on the canvas, so links and meshes both react, with the canvas in front of the page or behind it:
 
 ```jsx
-const canvas = <GlobalCanvas style={{ pointerEvents: 'none' }} />
+import { useRef } from 'react'
+import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
+
+function Root({ children }) {
+  const page = useRef(null)
+  return (
+    <>
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
+      <SmoothScrollbar />
+      <div ref={page}>{children}</div>
+    </>
+  )
+}
 ```
 
-Meshes get no pointer events then. If they need them, pass a ref to an element around the page as `eventSource`, with `eventPrefix="client"`. R3F listens there, and links keep working.
+Without it, the canvas catches the pointer itself. In front of the page it blocks your links. Behind the page, meshes get no events where the page covers them.
 
 #### Touch and other native scrolling
 
@@ -243,15 +257,19 @@ Worth noting:
 - supports horizontal scroll, adding `horizontal: true` will create a horizontal Lenis instance and will scroll the scene along the x axis.
 
 ```jsx
+import { useRef } from 'react'
 import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 
 // _app.jsx
 export default function App({ Component, pageProps }) {
+  const page = useRef(null)
   return (
     <>
       <SmoothScrollbar />
-      <GlobalCanvas style={{ pointerEvents: 'none' }} />
-      <Component {...pageProps} />
+      <GlobalCanvas eventSource={page} eventPrefix="client" />
+      <div ref={page}>
+        <Component {...pageProps} />
+      </div>
     </>
   )
 }
