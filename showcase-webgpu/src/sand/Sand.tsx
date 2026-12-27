@@ -131,6 +131,8 @@ export function Sand({ grains, stride, overscan }: { grains: number; stride: num
       state.station = place.station
       state.since = 0
       state.quota = 0
+      // coming from below it's a full turn already. Don't spin to it
+      state.angle = turn(place.pinned?.() ?? 0) * Math.PI * 2
       wake.current = now
     }
     if (!place) return
