@@ -47,13 +47,15 @@ lines: `docs/api.md` and `changelog.md` are not prettier-clean, edit them by han
 - `develop`: next major (9.0 prereleases, npm `next`). New work goes here through PRs.
 - CI (`.github/workflows/e2e.yml`) runs the suite on every PR and on pushes to `master` and `develop`.
 
-Prerelease from `develop` (needs a clean working tree, or `npm version` refuses and `npm publish` retries the old version):
+Prerelease from `develop`. Bump the version before the build: the bundle contains it (`window.__r3f_scroll_rig`, `debug`).
+Built the other way around, next.3 went out calling itself next.2.
 
 ```sh
 git pull && git status   # clean
+npm version prerelease --preid next --no-git-tag-version
 yarn build-default && yarn build-scrollbar && yarn build-powerups
-git add dist && git commit -m "Build <version>"
-npm version prerelease --preid next
+grep -rohE '9\.0\.0-next\.[0-9]+' dist | sort -u   # only the new version
+git add dist package.json && git commit -m "<version>" && git tag -a v<version> -m "<version>"
 npm publish --tag next   # never without --tag on a prerelease: it would become `latest`
 git push origin develop --follow-tags
 ```
