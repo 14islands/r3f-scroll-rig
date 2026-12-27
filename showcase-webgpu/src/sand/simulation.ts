@@ -603,7 +603,8 @@ export class Simulation {
         // thin sand is a spray of single grains, dense sand moves together
         const together = smoothstep(0.12, 0.6, density).toVar()
         // Some sand comes to rest on a paragraph, and a photo further down waits for it. After a while it falls through
-        const late = u.mode.equal(uint(MODE.photo)).and(extra.element(i).w.greaterThan(fixed(13).mul(3).add(2.5))).toVar()
+        const waited = min(extra.element(i).w, u.since)
+        const late = u.mode.equal(uint(MODE.photo)).and(waited.greaterThan(fixed(13).mul(3).add(2.5))).toVar()
         If(late, () => {
           together.assign(0)
         })

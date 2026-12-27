@@ -1,10 +1,14 @@
 // The photos of ../showcase (Unsplash License, see its README for the list)
-const files = import.meta.glob<string>('../../../showcase/public/images/*.jpg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
-const url = (id: string, size: 800 | 1600) => files[`../../../showcase/public/images/${id}-${size}.jpg`]
+const images = '../../../showcase/public/images'
+const files = import.meta.glob<string>(
+  [
+    '../../../showcase/public/images/*-800.jpg',
+    '../../../showcase/public/images/{blacksand-mountains,seashore-gray}-1600.jpg',
+    '!**/{pine-dark,concrete-shadows}-*.jpg',
+  ],
+  { eager: true, query: '?url', import: 'default' }
+)
+const url = (id: string, size: 800 | 1600) => files[`${images}/${id}-${size}.jpg`]
 
 const info = {
   'arch-lines': ['White stepped facade with diagonal shadows', 'Amal K Raju'],
@@ -29,7 +33,7 @@ export type PhotoId = keyof typeof info
 
 export const photo = (id: PhotoId) => ({
   src: url(id, 800),
-  large: url(id, 1600),
+  large: url(id, 1600) || url(id, 800),
   alt: info[id][0] as string,
   credit: info[id][1] as string,
 })
