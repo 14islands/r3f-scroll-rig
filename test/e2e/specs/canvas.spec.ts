@@ -146,7 +146,9 @@ test('the context R3F drops when a canvas unmounts does not count as lost', asyn
   expect(await documentClasses(rig)).toContain('js-has-global-canvas')
   expect(await documentClasses(rig)).not.toContain('js-global-canvas-error')
 
-  // a canvas that unmounts without a context leaves nothing behind
+  // a canvas that unmounts without a context leaves nothing behind. Wait until R3F has its renderer: loseContext() would
+  // make the context itself, and R3F would start with a lost one
+  await rig.waitIdle()
   await loseContext(rig)
   await expect.poll(() => available(rig)).toBe(false)
   await rig.set({ canvas: false })
