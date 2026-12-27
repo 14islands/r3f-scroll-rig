@@ -5,6 +5,7 @@ import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { config } from '../config'
 import { useCanvasStore } from '../store'
 import { useScrollRig } from '../hooks/useScrollRig'
+import { clearLastFrame } from '../renderer-api'
 
 /**
  * Global render loop to avoid double renders on the same frame
@@ -23,6 +24,7 @@ export const GlobalRenderer = () => {
 
   // PRELOAD RENDER LOOP
   useFrame(({ camera, scene }) => {
+    config.clearPending = !!(gl as any).isWebGPURenderer
     if (!config.preloadQueue.length) return
     // Render preload frames first and clear directly
     config.preloadQueue.forEach((render) => render(gl, scene, camera))
@@ -46,6 +48,7 @@ export const GlobalRenderer = () => {
     if (frameloop === 'always' || renderMask) {
       // render requested layers, or the default layer
       camera.layers.mask = renderMask || 1
+      if (!gl.autoClear) clearLastFrame(gl)
 
       // render as HUD over any other renders by default
       globalClearDepth && gl.clearDepth()
@@ -63,6 +66,7 @@ export const GlobalRenderer = () => {
     // cleanup for next frame
     config.globalRenderMask = 0
     config.scenePassRendered = false
+    config.clearPending = false
   }, globalPriority) // Take over rendering
 
   return null

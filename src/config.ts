@@ -24,6 +24,9 @@ export const config = {
   // Set by renderScissor/renderViewport when they drew in the current frame (reset by GlobalRenderer)
   scenePassRendered: false,
 
+  // WebGPURenderer only: the canvas still shows the last frame, and the first pass of this one has to clear it
+  clearPending: false,
+
   // Extra canvas height above and below the viewport, as a fraction of the viewport height
   // (`overscan` on the GlobalCanvas)
   overscan: 0,
