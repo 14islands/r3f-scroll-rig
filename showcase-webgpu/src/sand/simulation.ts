@@ -1,8 +1,58 @@
-import { StorageTexture, HalfFloatType, LinearFilter, Vector2, Vector4, type Texture, type WebGPURenderer } from 'three/webgpu'
+import {
+  StorageTexture,
+  HalfFloatType,
+  LinearFilter,
+  Vector2,
+  Vector4,
+  type Texture,
+  type WebGPURenderer,
+} from 'three/webgpu'
 import * as TSL from 'three/tsl'
 
 // untyped: TSL's types get in the way of code that builds shaders from pieces
-const { atomicAdd, atomicAnd, atomicLoad, atomicOr, atomicStore, atomicSub, Break, clamp, countLeadingZeros, countTrailingZeros, dot, exp, float, floor, Fn, hash, If, instancedArray, instanceIndex, int, length, Loop, max, min, mix, packUnorm4x8, select, sin, smoothstep, sqrt, texture, textureLoad, textureStore, uint, uniform, uniformArray, unpackUnorm4x8, uvec2, uvec4, vec2, vec4 } = TSL as Record<string, any>
+const {
+  atomicAdd,
+  atomicAnd,
+  atomicLoad,
+  atomicOr,
+  atomicStore,
+  atomicSub,
+  Break,
+  clamp,
+  countLeadingZeros,
+  countTrailingZeros,
+  dot,
+  exp,
+  float,
+  floor,
+  Fn,
+  hash,
+  If,
+  instancedArray,
+  instanceIndex,
+  int,
+  length,
+  Loop,
+  max,
+  min,
+  mix,
+  packUnorm4x8,
+  select,
+  sin,
+  smoothstep,
+  sqrt,
+  texture,
+  textureLoad,
+  textureStore,
+  uint,
+  uniform,
+  uniformArray,
+  unpackUnorm4x8,
+  uvec2,
+  uvec4,
+  vec2,
+  vec4,
+} = TSL as Record<string, any>
 
 /**
  * The sand. Positions are in CSS pixels from the top left corner of the window, y down: the same numbers as
@@ -233,7 +283,13 @@ export class Simulation {
 
     // random numbers: the same in every frame, or new ones
     const fixed = (n: number): Node => hash(i.mul(16).add(n))
-    const roll = (n: number): Node => hash(i.mul(16).add(n).bitXor(u.tick.mul(uint(2654435769))))
+    const roll = (n: number): Node =>
+      hash(
+        i
+          .mul(16)
+          .add(n)
+          .bitXor(u.tick.mul(uint(2654435769)))
+      )
 
     const domain = u.grid.mul(u.cell)
     const distance = (p: Node): Node => (texture(solids, p.sub(u.origin).div(domain)) as Node).level(0).r
@@ -249,7 +305,10 @@ export class Simulation {
     // Which photo a grain belongs to. A permutation of the grains, so every photo gets exactly as many as it has places,
     // and all of them fill at the same time
     const frameFor = (): Node => {
-      const place = i.mul(uint(1021)).mod(max(u.slots, uint(1))).toVar()
+      const place = i
+        .mul(uint(1021))
+        .mod(max(u.slots, uint(1)))
+        .toVar()
       const frame = u.first.toVar()
       const end = uint(0).toVar()
       Loop({ start: u.first, end: u.last, type: 'uint', condition: '<' } as any, ({ i: k }: any) => {
@@ -310,11 +369,21 @@ export class Simulation {
         // Pour out, from the side that gravity pulls to
         const height = select(falling, float(row), float(rows.sub(1).sub(row))).div(float(rows))
         const across = float(column).div(float(cols))
-        const strands = sin(across.mul(23).add(lattice.w.mul(5))).mul(sin(across.mul(61))).mul(0.5).add(0.5)
+        const strands = sin(across.mul(23).add(lattice.w.mul(5)))
+          .mul(sin(across.mul(61)))
+          .mul(0.5)
+          .add(0.5)
         const front = height.mul(0.75).add(strands.mul(0.22)).add(fixed(1).mul(0.12))
         If(lattice.w.notEqual(u.station).and(u.since.greaterThan(front)), () => {
-          const word = uint(memory.y).add(column.mul(uint(memory.x))).add(row.shiftRight(uint(5)))
-          atomicAnd(mask.element(word), uint(1).shiftLeft(row.bitAnd(uint(31))).bitNot())
+          const word = uint(memory.y)
+            .add(column.mul(uint(memory.x)))
+            .add(row.shiftRight(uint(5)))
+          atomicAnd(
+            mask.element(word),
+            uint(1)
+              .shiftLeft(row.bitAnd(uint(31)))
+              .bitNot()
+          )
           atomicSub(filled.element(uint(memory.z).add(column)), uint(1))
           dye.assign(packUnorm4x8(vec4(this.colorOf(vec4u(slot, frame, dye, state), age), 1)))
           state.assign(uint(LOOSE))
@@ -331,7 +400,12 @@ export class Simulation {
           const away = position.sub(u.pointer.xy).toVar()
           const reach = exp(dot(away, away).div(-2600))
           const speed = min(length(u.pointer.zw), 1600)
-          const push = u.pointer.zw.mul(0.55).add(away.div(max(length(away), 1)).mul(speed).mul(0.5))
+          const push = u.pointer.zw.mul(0.55).add(
+            away
+              .div(max(length(away), 1))
+              .mul(speed)
+              .mul(0.5)
+          )
           velocity.addAssign(push.mul(reach).mul(u.step.mul(14)).mul(fixed(5).mul(0.8).add(0.4)))
           position.addAssign(velocity.mul(u.step))
         })
@@ -348,7 +422,11 @@ export class Simulation {
           const rect = frameRect(frame).toVar()
           const under = position.y.greaterThan(u.screen.y.add(60))
           const over = position.y.lessThan(-140)
-          const photoAhead = select(falling, under.and(rect.y.add(rect.w).greaterThan(u.screen.y)), over.and(rect.y.lessThan(0)))
+          const photoAhead = select(
+            falling,
+            under.and(rect.y.add(rect.w).greaterThan(u.screen.y)),
+            over.and(rect.y.lessThan(0))
+          )
           If(wanted.and(photoAhead), () => {
             // its photo is outside of the window too, and there it doesn't have to fall
             position.assign(clamp(position, rect.xy.add(1), rect.xy.add(rect.zw).sub(1)))
@@ -388,7 +466,16 @@ export class Simulation {
                 // the last ones look for room anywhere
                 Loop(5, ({ i: k }: any) => {
                   If(taken.greaterThanEqual(rows), () => {
-                    column.assign(uint(hash(i.mul(16).add(uint(k)).bitXor(u.tick.mul(uint(40503)))).mul(lattice.x)))
+                    column.assign(
+                      uint(
+                        hash(
+                          i
+                            .mul(16)
+                            .add(uint(k))
+                            .bitXor(u.tick.mul(uint(40503)))
+                        ).mul(lattice.x)
+                      )
+                    )
                     taken.assign(atomicLoad(filled.element(columns.add(column))))
                   })
                 })
@@ -403,7 +490,10 @@ export class Simulation {
                     uint(1).shiftLeft(rest).sub(1),
                     uint(0xffffffff)
                   )
-                  const free = atomicLoad(mask.element(base.add(w))).bitNot().bitAnd(usable).toVar()
+                  const free = atomicLoad(mask.element(base.add(w)))
+                    .bitNot()
+                    .bitAnd(usable)
+                    .toVar()
                   If(free.notEqual(uint(0)), () => {
                     const bit = select(falling, countTrailingZeros(free), uint(31).sub(countLeadingZeros(free))).toVar()
                     const flag = uint(1).shiftLeft(bit).toVar()
@@ -445,22 +535,36 @@ export class Simulation {
               x.assign(rect.x.add(rect.z.mul(clamp(across, 0.03, 0.97))))
               const memory = frameMemory(frame)
               dye.assign(photo.element(uint(frameLattice(frame).z.add(roll(8).mul(memory.w.sub(1))))))
-            }).ElseIf(u.mode.equal(uint(MODE.flow)), () => {
-              // three spouts that sweep over the heading. Each pours a photo, row by row
-              const spout = float(i.mod(uint(3)))
-              const sweep = sin(u.time.mul(0.31).add(spout.mul(2.1))).mul(0.4).add(sin(u.time.mul(0.83).add(spout.mul(4))).mul(0.07))
-              const spread = roll(4).add(roll(5)).add(roll(6)).div(3).sub(0.5)
-              x.assign(u.screen.x.mul(sweep.add(0.5).add(spread.mul(0.26))))
-              const lattice = frameLattice(0)
-              // the rows with the sunset. The sky is as pale as the page, the beach as black as the letters
-              const row = sin(u.time.mul(0.21).add(spout.mul(1.9))).mul(0.09).add(0.44).add(roll(7).mul(0.05))
-              const source = uint(floor(row.mul(lattice.y)).mul(lattice.x).add(floor(roll(8).mul(lattice.x))))
-              dye.assign(photo.element(source))
-            }).Else(() => {
-              // layers, each with the colors of another photo
-              const layer = uint(share.mul(9).add(roll(5).mul(0.7))).mul(uint(5)).add(uint(1)).mod(max(u.frames, uint(1)))
-              dye.assign(photo.element(uint(frameLattice(layer).z.add(roll(8).mul(frameMemory(layer).w.sub(1))))))
             })
+              .ElseIf(u.mode.equal(uint(MODE.flow)), () => {
+                // three spouts that sweep over the heading. Each pours a photo, row by row
+                const spout = float(i.mod(uint(3)))
+                const sweep = sin(u.time.mul(0.31).add(spout.mul(2.1)))
+                  .mul(0.4)
+                  .add(sin(u.time.mul(0.83).add(spout.mul(4))).mul(0.07))
+                const spread = roll(4).add(roll(5)).add(roll(6)).div(3).sub(0.5)
+                x.assign(u.screen.x.mul(sweep.add(0.5).add(spread.mul(0.26))))
+                const lattice = frameLattice(0)
+                // the rows with the sunset. The sky is as pale as the page, the beach as black as the letters
+                const row = sin(u.time.mul(0.21).add(spout.mul(1.9)))
+                  .mul(0.09)
+                  .add(0.44)
+                  .add(roll(7).mul(0.05))
+                const source = uint(
+                  floor(row.mul(lattice.y))
+                    .mul(lattice.x)
+                    .add(floor(roll(8).mul(lattice.x)))
+                )
+                dye.assign(photo.element(source))
+              })
+              .Else(() => {
+                // layers, each with the colors of another photo
+                const layer = uint(share.mul(9).add(roll(5).mul(0.7)))
+                  .mul(uint(5))
+                  .add(uint(1))
+                  .mod(max(u.frames, uint(1)))
+                dye.assign(photo.element(uint(frameLattice(layer).z.add(roll(8).mul(frameMemory(layer).w.sub(1))))))
+              })
             const lead = roll(9).mul(60).add(8)
             position.assign(vec2(x, select(falling, lead.negate(), u.screen.y.add(lead))))
             velocity.assign(vec2(roll(10).sub(0.5).mul(70), u.down.mul(roll(11).mul(260).add(560))))
@@ -501,13 +605,20 @@ export class Simulation {
         }
     }
     const inGrid = (at: Node): Node =>
-      at.x.greaterThan(1).and(at.y.greaterThan(1)).and(at.x.lessThan(u.grid.x.sub(2))).and(at.y.lessThan(u.grid.y.sub(2)))
+      at.x
+        .greaterThan(1)
+        .and(at.y.greaterThan(1))
+        .and(at.x.lessThan(u.grid.x.sub(2)))
+        .and(at.y.lessThan(u.grid.y.sub(2)))
 
     // Density 1 is sand at rest. The speed of sound sets how stiff it is, and how small the time step has to be
     const sound = u.dt.reciprocal().mul(0.4) // cells per second
     const pressureOf = (density: Node): Node => {
       const d = min(density, 1.7)
-      return sound.mul(sound).div(3).mul(max(d.mul(d).mul(d).sub(1), 0))
+      return sound
+        .mul(sound)
+        .div(3)
+        .mul(max(d.mul(d).mul(d).sub(1), 0))
     }
 
     // Grains to grid. Only every Nth grain, with the mass of its neighbors
@@ -523,11 +634,20 @@ export class Simulation {
         const p = pressureOf(s.z).toVar()
         const push = u.dt.mul(4).mul(mass).div(max(s.z, 0.5)).toVar()
         // rows of  mass * C - dt * volume * 4 * stress
-        const rowX = c.xy.mul(mass).sub(vec2(s.x.sub(p), s.y).mul(push)).toVar()
-        const rowY = c.zw.mul(mass).sub(vec2(s.y, s.x.negate().sub(p)).mul(push)).toVar()
+        const rowX = c.xy
+          .mul(mass)
+          .sub(vec2(s.x.sub(p), s.y).mul(push))
+          .toVar()
+        const rowY = c.zw
+          .mul(mass)
+          .sub(vec2(s.y, s.x.negate().sub(p)).mul(push))
+          .toVar()
         each(kernel(at), (cell, offset, weight) => {
           const index = cellIndex(cell).mul(3).toVar()
-          const m = v.mul(mass).add(vec2(dot(rowX, offset), dot(rowY, offset))).mul(weight)
+          const m = v
+            .mul(mass)
+            .add(vec2(dot(rowX, offset), dot(rowY, offset)))
+            .mul(weight)
           atomicAdd(momentum.element(index), int(m.x.mul(FIXED)))
           atomicAdd(momentum.element(index.add(1)), int(m.y.mul(FIXED)))
           atomicAdd(momentum.element(index.add(2)), int(mass.mul(weight).mul(FIXED)))
@@ -546,7 +666,9 @@ export class Simulation {
     }
 
     const solve = Fn(() => {
-      const m = float(atomicLoad(momentum.element(i.mul(3).add(2)))).div(FIXED).toVar()
+      const m = float(atomicLoad(momentum.element(i.mul(3).add(2))))
+        .div(FIXED)
+        .toVar()
       const cell = vec2(float(i.mod(uint(u.grid.x))), float(i.div(uint(u.grid.x))))
       const p = cell.mul(u.cell).add(u.origin).toVar()
       const d = distance(p).toVar()
@@ -604,7 +726,10 @@ export class Simulation {
         const together = smoothstep(0.12, 0.6, density).toVar()
         // Some sand comes to rest on a paragraph, and a photo further down waits for it. After a while it falls through
         const waited = min(extra.element(i).w, u.since)
-        const late = u.mode.equal(uint(MODE.photo)).and(waited.greaterThan(fixed(13).mul(3).add(2.5))).toVar()
+        const late = u.mode
+          .equal(uint(MODE.photo))
+          .and(waited.greaterThan(fixed(13).mul(3).add(2.5)))
+          .toVar()
         If(late, () => {
           together.assign(0)
         })
@@ -635,7 +760,13 @@ export class Simulation {
         const ball = length(away).toVar()
         If(ball.lessThan(52), () => {
           const n = away.div(max(ball, 1))
-          v.addAssign(n.mul(float(52).sub(ball)).mul(u.dt).mul(260).add(u.pointer.zw.mul(u.dt.mul(7))))
+          v.addAssign(
+            n
+              .mul(float(52).sub(ball))
+              .mul(u.dt)
+              .mul(260)
+              .add(u.pointer.zw.mul(u.dt.mul(7)))
+          )
         })
 
         // air: single grains flutter, or thin sand falls in threads

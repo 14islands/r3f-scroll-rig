@@ -31,7 +31,8 @@ export function Header({ on, onToggle }: { on: boolean; onToggle?: () => void })
         {status === 'off' && 'The plain HTML page'}
         {status === 'running' && (
           <>
-            {format(grains)} grains, {counts.held ? `${format(counts.held)} in place` : `${format(counts.loose)} falling`}
+            {format(grains)} grains,{' '}
+            {counts.held ? `${format(counts.held)} in place` : `${format(counts.loose)} falling`}
             {awake ? '' : ', GPU idle'}
           </>
         )}

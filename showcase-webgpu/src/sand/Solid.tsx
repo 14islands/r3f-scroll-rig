@@ -76,7 +76,13 @@ type SolidProps = {
 }
 
 /** Makes an element solid: sand lands on it */
-export function Solid({ track, tracker, scale = 0.5, shape = 'letters', version = 0 }: SolidProps & { tracker?: Tracker }) {
+export function Solid({
+  track,
+  tracker,
+  scale = 0.5,
+  shape = 'letters',
+  version = 0,
+}: SolidProps & { tracker?: Tracker }) {
   return (
     <ScrollScene
       track={track as RefObject<HTMLElement>}

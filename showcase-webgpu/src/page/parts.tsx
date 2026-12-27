@@ -7,7 +7,17 @@ import type { Shape } from '../sand/glyphs'
 import { Solid, StickySolid } from '../sand/Solid'
 
 /** A normal <img>. With the canvas it's hidden, and sand takes its place */
-export function Photo({ id, station, large, className = '' }: { id: PhotoId; station: number; large?: boolean; className?: string }) {
+export function Photo({
+  id,
+  station,
+  large,
+  className = '',
+}: {
+  id: PhotoId
+  station: number
+  large?: boolean
+  className?: string
+}) {
   const image = useRef<HTMLImageElement>(null)
   const { src, large: big, alt } = photo(id)
   return (
@@ -41,7 +51,9 @@ export function SolidText({
       <Tag ref={element} {...props}>
         {children}
       </Tag>
-      <UseCanvas>{sticky ? <StickySolid track={element} shape={shape} /> : <Solid track={element} shape={shape} />}</UseCanvas>
+      <UseCanvas>
+        {sticky ? <StickySolid track={element} shape={shape} /> : <Solid track={element} shape={shape} />}
+      </UseCanvas>
     </>
   )
 }

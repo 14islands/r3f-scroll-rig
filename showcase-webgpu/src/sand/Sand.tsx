@@ -49,7 +49,9 @@ export function Sand({ grains, stride, overscan }: { grains: number; stride: num
       size.slots <= simulation.photo.value.count &&
       size.masks <= capacity(stations.length, grains).masks &&
       size.columns <= capacity(stations.length, grains).columns
-    const next = fits ? simulation : new Simulation(grains, stride, capacity(stations.length, grains), solidTarget.texture)
+    const next = fits
+      ? simulation
+      : new Simulation(grains, stride, capacity(stations.length, grains), solidTarget.texture)
     lattices.forEach((lattice, i) => next.setFrame(i, lattice))
     const all = new Uint32Array(next.photo.value.count)
     all.set(colors)
@@ -195,7 +197,18 @@ export function Sand({ grains, stride, overscan }: { grains: number; stride: num
     u.dt.value = step / substeps > target * 1.3 ? target : step / substeps
     simulation.update(renderer, substeps)
     if (meshes) renderer.compute(meshes.paint as any)
-    if (import.meta.env.DEV) Object.assign(globalThis, { __sand: { time: u.time.value, since: state.since, substeps, simulation, renderer, scene: three.scene, camera: three.camera } })
+    if (import.meta.env.DEV)
+      Object.assign(globalThis, {
+        __sand: {
+          time: u.time.value,
+          since: state.since,
+          substeps,
+          simulation,
+          renderer,
+          scene: three.scene,
+          camera: three.camera,
+        },
+      })
     requestRender()
     if (awake) invalidate()
 
