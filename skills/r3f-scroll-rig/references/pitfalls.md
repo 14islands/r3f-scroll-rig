@@ -38,6 +38,7 @@
 | Everything 100 times too big or small | A constant without `scaleMultiplier`. Use the `scale` from the scene |
 | Meshes stay where they were when the page loaded, and the page scrolls | There's no `SmoothScrollbar`. Mount it with `enabled={false}` for native scroll |
 | `scrollTo()` scrolls the wrong thing, or meshes jump when a chat or a modal scrolls | Two scrollbars share the global state. The box often needs none: `overflow: auto` will do. Otherwise `updateGlobalState={false}` on the one in the box, and scroll it through its `ref` |
+| Links and buttons can't be clicked | The canvas is in front of the page and catches the pointer. `style={{ pointerEvents: 'none' }}` on `GlobalCanvas`, and `eventSource` with `eventPrefix="client"` if meshes need pointer events, as in `examples/SiteCanvas.tsx` |
 | `StickyScrollScene` draws nothing or never sticks | The element, or a parent of it, needs `position: sticky` and a `top`. `bottom` and `left` aren't supported |
 | Vertically off on phones only | `useThree().size` includes the overscan. Use `useWindowSize()` |
 | A 3D object leans, or shows its side, away from the center of the screen | A 50 degree camera. `camera={{ fov: 20 }}` on `GlobalCanvas` |

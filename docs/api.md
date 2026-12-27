@@ -10,8 +10,14 @@
           <li><a href="#usecanvas">UseCanvas</a></li>
           <li><a href="#scrollscene">ScrollScene</a></li>
           <li><a href="#viewportscrollscene">ViewportScrollScene</a></li>
-          <li><a href="#stickyscrollscene">StickyScrollScene</a></li>
           <li><a href="#preloadassets">PreloadAssets</a></li>
+        </ul>
+      <h2><a href="#powerups">Powerups</a></h2>
+        <ul>
+          <li><a href="#stickyscrollscene">StickyScrollScene</a></li>
+          <li><a href="#parallaxscrollscene">ParallaxScrollScene</a></li>
+          <li><a href="#webglimage">WebGLImage</a></li>
+          <li><a href="#webgltext">WebGLText</a></li>
         </ul>
        <td valign="top">
        <h2> <a href="#hooks">Hooks</a></h2>
@@ -21,6 +27,7 @@
           <li><a href="#usetracker">useTracker</a></li>
           <li><a href="#usestickyscene">useStickyScene</a></li>
           <li><a href="#usecanvas-1">useCanvas</a></li>
+          <li><a href="#usewindowsize">useWindowSize</a></li>
           <li><a href="#useimageastexture">useImageAsTexture</a></li>
           <li><a href="#usepreloader">usePreloader</a></li>
           <li><a href="#useasset">useAsset</a></li>
@@ -69,6 +76,14 @@ style={{
   ...style,
 }}
 ```
+
+The canvas is in front of the page and catches the pointer, so links under it can't be clicked. Let the pointer through:
+
+```jsx
+const canvas = <GlobalCanvas style={{ pointerEvents: 'none' }} />
+```
+
+Meshes get no pointer events then. If they need them, pass a ref to an element around the page as `eventSource`, with `eventPrefix="client"`. R3F listens there, and links keep working.
 
 #### Touch and other native scrolling
 
@@ -235,7 +250,7 @@ function App({ Component, pageProps }: AppProps) {
   return (
     <>
       <SmoothScrollbar />
-      <GlobalCanvas />
+      <GlobalCanvas style={{ pointerEvents: 'none' }} />
       <Component {...pageProps} />
     </>
   )
@@ -446,42 +461,6 @@ props: any[] // tunneled from the parent
 ```
 
 _Note: this is an abstraction on top of the <a href="#usetracker">useTracker</a> hook._
-
-### `<StickyScrollScene>`
-
-A `ScrollScene` for an element that is `position: sticky`, or inside of one. The mesh stops where the browser stops the element.
-
-```jsx
-import { StickyScrollScene } from '@14islands/r3f-scroll-rig/powerups' // needs @react-three/drei
-
-const section = (
-  <section style={{ height: '300vh' }}>
-    <div ref={el} style={{ position: 'sticky', top: 0, height: '100vh' }} />
-    <UseCanvas>
-      <StickyScrollScene track={el}>
-        {({ scale, scrollState }) => <Model scale={scale} scrollState={scrollState} />}
-      </StickyScrollScene>
-    </UseCanvas>
-  </section>
-)
-```
-
-Takes the props of `ScrollScene`, and:
-
-```tsx
-<StickyScrollScene
-  hold?: boolean = true          // hold a `scrollWithPage` canvas still while the element sticks
-  fillViewport?: boolean = false // size and position of the whole viewport instead of the element
-  stickyLerp?: number = 1        // below 1 the mesh eases to its place
-/>
-```
-
-The children get the props of a `ScrollScene`, and `parentScale`, the size of the parent of the sticky element. `scrollState` has two kinds of progress:
-
-- `progress` belongs to the parent: 0 when it enters the viewport at the bottom, 1 when it has left at the top.
-- `pinned` is 0 until the element sticks, and 1 from the moment it lets go.
-
-For a camera of its own, several meshes in one section, or a scene that places itself, use [useStickyScene](#usestickyscene).
 
 ### `<PreloadAssets>`
 
@@ -897,6 +876,26 @@ function MyComponent() {
 }
 ```
 
+### `useWindowSize`
+
+The size of the viewport in pixels: `{ width, height }`. It re-renders when that changes.
+
+It measures the canvas rather than `window.innerHeight`, so it doesn't change when the address bar of a phone hides. The `overscan` of a `scrollWithPage` canvas isn't counted, which `useThree().size` does.
+
+```jsx
+import { useWindowSize, useScrollRig } from '@14islands/r3f-scroll-rig'
+
+function FullScreenPlane() {
+  const { width, height } = useWindowSize()
+  const { scaleMultiplier } = useScrollRig()
+  return (
+    <mesh scale={[width * scaleMultiplier, height * scaleMultiplier, 1]}>
+      <planeGeometry />
+    </mesh>
+  )
+}
+```
+
 ### `useImageAsTexture`
 
 Loads a `THREE.Texture` from a DOM image source.
@@ -960,3 +959,196 @@ function Hero({ scale }) {
 Mount the mesh when the texture exists rather than adding `map` to an existing material: three needs `material.needsUpdate` when a map is added later.
 
 For an array entry, pass the same array: `useAsset<Texture[]>([a, b])`.
+
+## Powerups
+
+Ready-made scenes on top of the components above. They have an entry of their own, which needs `@react-three/drei`:
+
+```jsx
+import {
+  StickyScrollScene,
+  ParallaxScrollScene,
+  WebGLImage,
+  WebGLText,
+} from '@14islands/r3f-scroll-rig/powerups'
+```
+
+### `<StickyScrollScene>`
+
+A `ScrollScene` for an element that is `position: sticky`, or inside of one. The mesh stops where the browser stops the element.
+
+```jsx
+import { StickyScrollScene } from '@14islands/r3f-scroll-rig/powerups' // needs @react-three/drei
+
+const section = (
+  <section style={{ height: '300vh' }}>
+    <div ref={el} style={{ position: 'sticky', top: 0, height: '100vh' }} />
+    <UseCanvas>
+      <StickyScrollScene track={el}>
+        {({ scale, scrollState }) => <Model scale={scale} scrollState={scrollState} />}
+      </StickyScrollScene>
+    </UseCanvas>
+  </section>
+)
+```
+
+Takes the props of `ScrollScene`, and:
+
+```tsx
+<StickyScrollScene
+  hold?: boolean = true          // hold a `scrollWithPage` canvas still while the element sticks
+  fillViewport?: boolean = false // size and position of the whole viewport instead of the element
+  stickyLerp?: number = 1        // below 1 the mesh eases to its place
+/>
+```
+
+The children get the props of a `ScrollScene`, and `parentScale`, the size of the parent of the sticky element. `scrollState` has two kinds of progress:
+
+- `progress` belongs to the parent: 0 when it enters the viewport at the bottom, 1 when it has left at the top.
+- `pinned` is 0 until the element sticks, and 1 from the moment it lets go.
+
+For a camera of its own, several meshes in one section, or a scene that places itself, use [useStickyScene](#usestickyscene).
+
+### `<ParallaxScrollScene>`
+
+A `ScrollScene` that moves faster or slower than the page.
+
+```jsx
+<ParallaxScrollScene track={el} speed={1.5}>
+  {({ scale }) => (
+    <mesh scale={scale}>
+      <planeGeometry />
+    </mesh>
+  )}
+</ParallaxScrollScene>
+```
+
+`speed` is `1` by default, which moves with the page. Above 1 is faster, below 1 slower. The mesh is on its element when that's in the middle of the screen, and away from it everywhere else. It takes the props of `ScrollScene`.
+
+### `<WebGLImage>`
+
+Draws an `<img>` with your own shaders. It loads the texture with [useImageAsTexture](#useimageastexture), so it needs a `<Suspense>` around it.
+
+```jsx
+import { Suspense, useRef } from 'react'
+import { ScrollScene, UseCanvas, styles } from '@14islands/r3f-scroll-rig'
+import { WebGLImage } from '@14islands/r3f-scroll-rig/powerups'
+
+const vertexShader = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`
+
+const fragmentShader = `
+  uniform sampler2D u_texture;
+  uniform bool u_loaded;
+  uniform float u_progress;
+  varying vec2 vUv;
+  void main() {
+    vec4 color = u_loaded ? texture2D(u_texture, vUv) : vec4(0.0);
+    gl_FragColor = vec4(color.rgb * u_progress, color.a);
+  }`
+
+function Image({ src, alt }) {
+  const img = useRef(null)
+  return (
+    <>
+      <img ref={img} src={src} alt={alt} crossOrigin="anonymous" className={styles.hidden} />
+      <UseCanvas>
+        <ScrollScene track={img}>
+          {({ scale, scrollState }) => (
+            <Suspense fallback={null}>
+              <WebGLImage
+                el={img}
+                scale={scale}
+                scrollState={scrollState}
+                vertexShader={vertexShader}
+                fragmentShader={fragmentShader}
+              />
+            </Suspense>
+          )}
+        </ScrollScene>
+      </UseCanvas>
+    </>
+  )
+}
+```
+
+```tsx
+<WebGLImage
+  el: RefObject               // the <img>
+  scale: vec3                 // from ScrollScene
+  scrollState: ScrollState    // from ScrollScene
+  vertexShader: string
+  fragmentShader: string
+  widthSegments?: number = 128  // of the plane. 1 is enough if the vertex shader doesn't bend it
+  heightSegments?: number = 128
+  invalidateFrameLoop?: boolean = false // draw every frame while it's on screen, for shaders that use u_time
+/>
+```
+
+The shaders get these uniforms:
+
+| Uniform | Type | Value |
+| --- | --- | --- |
+| `u_texture` | `sampler2D` | the image |
+| `u_loaded` | `bool` | `true` once `u_texture` is set |
+| `u_size` | `vec2` | size of the texture in pixels |
+| `u_rect` | `vec2` | size of the mesh in world units |
+| `u_res` | `vec2` | size of the canvas in pixels |
+| `u_pixelRatio` | `float` | device pixel ratio of the canvas |
+| `u_scaleMultiplier` | `float` | `scaleMultiplier` of the canvas |
+| `u_time` | `float` | seconds it was drawn on screen |
+| `u_velocity` | `float` | scroll speed |
+| `u_progress`, `u_visibility`, `u_viewport` | `float` | the same as in `scrollState` |
+| `u_color` | `vec3` | black, free for your own use |
+
+### `<WebGLText>`
+
+Draws text with the size, color, alignment, line height and letter spacing of an HTML element. It uses drei's `<Text>`, passes other props on to it, and needs a `<Suspense>` around it while the font loads.
+
+```jsx
+import { Suspense, useRef } from 'react'
+import { ScrollScene, UseCanvas, styles } from '@14islands/r3f-scroll-rig'
+import { WebGLText } from '@14islands/r3f-scroll-rig/powerups'
+
+function Headline({ children }) {
+  const el = useRef(null)
+  return (
+    <>
+      <h1 ref={el} className={styles.transparentColor}>
+        {children}
+      </h1>
+      <UseCanvas>
+        <ScrollScene track={el}>
+          {({ scale }) => (
+            <Suspense fallback={null}>
+              <WebGLText el={el} scale={scale} font="/fonts/headline.woff">
+                {children}
+              </WebGLText>
+            </Suspense>
+          )}
+        </ScrollScene>
+      </UseCanvas>
+    </>
+  )
+}
+```
+
+```tsx
+<WebGLText
+  el: RefObject               // the element to copy the style from
+  scale: vec3                 // from ScrollScene
+  children: ReactNode         // the text
+  font?: string               // URL of the font file (woff, ttf or otf, not woff2). CSS fonts don't reach the canvas
+  color?: string              // instead of the element's color
+  fontOffsetX?: number = 0    // move the text, as a fraction of the font size, if the font sits differently in WebGL
+  fontOffsetY?: number = 0
+  material?: Material
+  overrideEmissive?: boolean = false // also set the material's emissive to `color`
+/>
+```
+
+If the element's text is transparent, as with `styles.transparentColor`, it takes the color of the parent.
