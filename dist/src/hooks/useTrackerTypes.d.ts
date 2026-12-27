@@ -1,3 +1,4 @@
+/// <reference path="../types/global.d.ts" preserve="true" />
 import type { MutableRefObject } from 'react';
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes';
 export interface ScrollState {

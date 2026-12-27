@@ -1,3 +1,4 @@
+/// <reference path="../types/global.d.ts" preserve="true" />
 import { MutableRefObject } from 'react';
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes';
 import type { Rect, Bounds, TrackerOptions, Tracker } from './useTrackerTypes';
