@@ -13,6 +13,7 @@ import preloader from './preloader'
 import touch from './touch'
 import sticky from './sticky'
 import skill from './skill'
+import scrollbars from './scrollbars'
 
 export const scenarios: Record<string, ComponentType> = {
   basic,
@@ -29,4 +30,5 @@ export const scenarios: Record<string, ComponentType> = {
   touch,
   sticky,
   skill,
+  scrollbars,
 }

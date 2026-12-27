@@ -28,6 +28,17 @@ test('a canvas mounted after the scrollbar takes over driving Lenis', async ({ r
   await expectSingleScroller(rig)
 })
 
+test('a canvas that mounts during a smooth scroll does not stop it', async ({ rig }) => {
+  await rig.open('basic', { noCanvas: true, lerp: 0.03 })
+  await rig.scrollTo(1500)
+  await rig.page.waitForFunction(() => window.scrollY > 100, null, { polling: 10 })
+  await rig.set({ canvas: true })
+  expect(await scrollY(rig)).toBeLessThan(1500)
+  await rig.page.waitForFunction(() => window.scrollY === 1500 && !window.__rig.isScrolling(), null, { polling: 50 })
+  await rig.waitIdle()
+  expectAligned(await rig.snapshot(), 'after the scroll')
+})
+
 test('SmoothScrollbar unmount and remount', async ({ rig }) => {
   await rig.open('basic')
   await rig.scrollTo(600, { immediate: true })
