@@ -80,3 +80,29 @@ for (const backend of ['webgpu', 'webgl'] as const) {
     await expectOn(page, 'viewport-low', [0, 255, 255])
   })
 }
+
+for (const backend of ['webgpu', 'webgl'] as const) {
+  test(`${backend} backend: shows DOM content when the GPU device is lost, and keeps it`, async ({ rig }) => {
+    rig.allowErrors.push('Device Lost') // three reports it
+    const { page } = rig
+    await page.goto(`/webgpu.html${backend === 'webgl' ? '?webgl' : ''}`)
+    await page.waitForFunction(() => (window as any).__webgpu.frames > 0)
+    const classes = () => page.evaluate(() => [...document.documentElement.classList])
+    expect(await classes()).toContain('js-has-global-canvas')
+
+    await page.evaluate((backend) => {
+      const { renderer } = (window as any).__webgpu
+      // nothing in a page can take the device away for real: device.destroy() counts as the app's own decision
+      if (backend === 'webgpu') return renderer.onDeviceLost({ api: 'WebGPU', message: 'test', reason: 'unknown' })
+      const ext = renderer.getContext().getExtension('WEBGL_lose_context')
+      ext.loseContext()
+      setTimeout(() => ext.restoreContext(), 300)
+    }, backend)
+    await expect.poll(classes).toContain('js-global-canvas-error')
+    expect(await classes()).not.toContain('js-has-global-canvas')
+
+    // three doesn't start again with a new context. Hiding the DOM then would leave the page empty
+    await page.waitForTimeout(800)
+    expect(await classes()).toContain('js-global-canvas-error')
+  })
+}

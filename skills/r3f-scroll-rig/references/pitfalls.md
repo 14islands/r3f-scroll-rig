@@ -70,6 +70,17 @@
 | `EffectComposer` renders black, or twice | `<GlobalCanvas globalRender={false}>`, so the composer is the only one that renders |
 | A `ViewportScrollScene` disappears behind the effects, or doesn't get them | It renders on its own. Give it a `priority` above the composer's and `hud`. Effects never apply to it |
 
+## WebGPU
+
+| What you see | Cause and fix |
+| --- | --- |
+| `.render() called before the backend is initialized` | `gl` has to be an async function that does `await renderer.init()` before it returns the `WebGPURenderer`. R3F 8 doesn't wait for it: use R3F 9 |
+| A material draws nothing, `ShaderMaterial is not compatible` in the console | `WebGPURenderer` has no GLSL materials. Use a node material with TSL. `WebGLImage` from the powerups is a GLSL material too |
+| `EffectComposer` throws or stays black | It's made for `WebGLRenderer`. Use three's node-based post-processing with `<GlobalCanvas globalRender={false}>` |
+| Meshes trail behind the page by a frame after a compute pass | The pass runs before the rig has moved its scenes. Give its `useFrame` a priority between 1 and 999 |
+| Thousands of small instanced quads are slow | Each instance starts its own vertex batch on many GPUs. Draw one mesh with four vertices per particle and read the storage buffer with `vertexIndex` |
+| A shader error at `If()`: a function that doesn't return a value | The callback returned the node of its last line. Give it braces: `If(x, () => { atomicStore(a, 0) })` |
+
 ## Loading
 
 | What you see | Cause and fix |

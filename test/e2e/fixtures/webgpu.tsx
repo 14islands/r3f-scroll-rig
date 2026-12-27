@@ -10,11 +10,12 @@ import { WebGPURenderer } from 'three/webgpu'
 import { GlobalCanvas, SmoothScrollbar, ScrollScene, UseCanvas, ViewportScrollScene } from '@14islands/r3f-scroll-rig'
 
 const forceWebGL = new URLSearchParams(window.location.search).has('webgl')
-const state = ((window as any).__webgpu = { frames: 0, backend: '' })
+const state = ((window as any).__webgpu = { frames: 0, backend: '', renderer: null as any })
 
 async function createRenderer(props: any) {
   const renderer = new WebGPURenderer({ ...props, antialias: false, forceWebGL })
   await renderer.init()
+  state.renderer = renderer
   state.backend = (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl'
   return renderer
 }

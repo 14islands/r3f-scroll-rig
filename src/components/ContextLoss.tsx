@@ -7,6 +7,8 @@ import { useCanvasStore } from '../store'
 /**
  * A browser can take the WebGL context away, mostly on phones while the page is in the background. Shows the DOM version
  * of the page until it gives it back. Everything inside the canvas stays mounted: three.js uploads it again.
+ *
+ * The same for the GPU device of a WebGPURenderer. That renderer doesn't start again, so the DOM version stays.
  */
 export const ContextLoss = () => {
   const gl = useThree((s) => s.gl)
@@ -38,6 +40,25 @@ export const ContextLoss = () => {
       invalidate()
     }
 
+    const reset = () => {
+      if (!lost) return
+      classList.remove('js-global-canvas-error')
+      useCanvasStore.setState({ isContextLost: false })
+    }
+
+    const renderer = gl as any
+    if (renderer.isWebGPURenderer) {
+      const { onDeviceLost } = renderer
+      renderer.onDeviceLost = (info: unknown) => {
+        onDeviceLost.call(renderer, info)
+        onLost()
+      }
+      return () => {
+        renderer.onDeviceLost = onDeviceLost
+        reset()
+      }
+    }
+
     canvas.addEventListener('webglcontextlost', onLost)
     canvas.addEventListener('webglcontextrestored', onRestored)
     // lost before the scene mounted
@@ -47,9 +68,7 @@ export const ContextLoss = () => {
       // R3F drops the context of an unmounted canvas half a second later. That's no reason for a fallback
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
-      if (!lost) return
-      classList.remove('js-global-canvas-error')
-      useCanvasStore.setState({ isContextLost: false })
+      reset()
     }
   }, [gl])
 

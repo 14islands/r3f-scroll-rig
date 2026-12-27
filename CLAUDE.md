@@ -14,6 +14,7 @@ Public API docs: `docs/api.md`. Changelog: `changelog.md` (add an entry under "U
 - `dist/` build output, **tracked in git**. Only release commits change it (see Releases)
 - `test/e2e/` Playwright browser suite, see `test/e2e/README.md`
 - `showcase/` demo site of every feature, and the reference for how to combine them. Architecture notes in its README
+- `showcase-webgpu/` one-page demo on three's `WebGPURenderer`: compute shaders, no GLSL. See its README
 - `skills/r3f-scroll-rig/` agent skill for building sites with the rig. Ships in the npm package together with `docs/`.
   `.claude/skills/` links to it, so it's also available here: use it when you work on the showcase
 
@@ -86,6 +87,8 @@ Agents build sites from `docs/api.md` and the skill, and copy what's in there wo
 - Lag, jumps and blinks during scrolling don't show in the drawing buffer or in a screenshot at rest. The compositor
   scrolls touch pages by itself, so look at what the browser puts on screen: a screencast during a swipe
   (`touch.spec.ts`), or `node skills/r3f-scroll-rig/scripts/check-scroll.mjs <url>` for a whole page of the showcase.
+- WebGPU runs on SwiftShader too, with the flags in `test/e2e/specs/webgpu.spec.ts`. Those pages are checked with
+  screenshots: the harness reads the WebGL drawing buffer. The oldest three has no `three/webgpu`, so the spec skips there.
 - WebGL runs on SwiftShader (CPU): frames can take hundreds of ms with heavy scenes. Prefer counts (uploads, draw calls,
   shader links, requests) over timings, and measure flaky-looking results over several runs before concluding.
 
