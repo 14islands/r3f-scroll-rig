@@ -28,7 +28,9 @@ npx tsc -p test/e2e                  # type-check the tests
 yarn test:package                    # type-check every entry from the packed tarball (bundler, node10)
 ```
 
-The build (microbundle 0.15) uses its own TypeScript 4.9 with `skipLibCheck`: type-check with the repo's TypeScript 5.
+The build (microbundle 0.15) emits types with the repo's TypeScript and `skipLibCheck`: type-check separately. TypeScript 5.5+
+drops `/// <reference>` lines from the `.d.ts` files unless they have `preserve="true"`, and the global `vec3` turns into
+`any` in every app. `yarn test:package` catches that. It checks the `dist/` on disk, so build first (CI does).
 
 Building (`yarn build-default`, `build-scrollbar`, `build-powerups`) rewrites tracked files in `dist/`. Outside a release,
 revert afterwards: `git checkout -- dist && git clean -fdq dist`. `yarn build` starts two builds in the background and can
@@ -118,4 +120,9 @@ Agents build sites from `docs/api.md` and the skill, and copy what's in there wo
   still makes the page wider on phones: clip its parent with `overflow-x: clip`.
 - `hasSmoothScrollbar` stays true when WebGL fails. Whether there's a canvas is `isCanvasAvailable`, which is also false
   while the WebGL context is lost (`src/components/ContextLoss.tsx`). The R3F loop goes on then, and Lenis with it.
+- `SmoothScrollbar` has one Lenis for as long as it's mounted (a new one when `enabled` changes). The canvas mounting or
+  unmounting only changes which loop steps it. Don't give it another `key` or component for that: its children, often a
+  whole page, would mount again. With several scrollbars, `src/scrollbar/globalScrollbar.ts` decides which one is global.
+- drei is only used for `<Text>` in `powerups/`. The minimum is 9.78 because drei 9.95+ imports `BatchedMesh`, which three
+  has from 0.159: with a newer minimum the three range would be wrong.
 - Scenes outlive their DOM elements by a frame or two when a page unmounts: check refs in `useFrame`.

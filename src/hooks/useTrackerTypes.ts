@@ -1,5 +1,5 @@
 // https://www.typescriptlang.org/docs/handbook/modules.html#ambient-modules
-/// <reference path="../types/global.ts" />
+/// <reference path="../types/global.ts" preserve="true" />
 import type { MutableRefObject } from 'react'
 import type { ScrollData } from '../scrollbar/SmoothScrollbarTypes'
 
