@@ -64,6 +64,17 @@ const consumer = Object.entries(entries)
   .join('\n')
 writeFileSync(join(tmp, 'consumer.ts'), consumer)
 
+/** The output of tsc, empty without errors */
+function typeCheck(tsconfig) {
+  try {
+    execFileSync('npx', ['--yes', '-p', 'typescript@5', 'tsc', '-p', tsconfig], { cwd: tmp, encoding: 'utf8' })
+    return ''
+  } catch (error) {
+    if (!error.stdout) throw error
+    return error.stdout
+  }
+}
+
 const resolutions = [
   { moduleResolution: 'bundler', module: 'esnext' },
   { moduleResolution: 'node10', module: 'commonjs' },
@@ -83,13 +94,26 @@ for (const { moduleResolution, module } of resolutions) {
     types: [],
   }
   writeFileSync(join(tmp, tsconfig), JSON.stringify({ compilerOptions, files: ['consumer.ts'] }, null, 2))
-  try {
-    execFileSync('npx', ['--yes', '-p', 'typescript@5', 'tsc', '-p', tsconfig], { cwd: tmp, encoding: 'utf8' })
-    console.log(`ok      ${moduleResolution}`)
-  } catch (error) {
-    failed = true
-    console.log(`FAILED  ${moduleResolution}\n${error.stdout}`)
-  }
+  const errors = typeCheck(tsconfig)
+  if (errors) failed = true
+  console.log(errors ? `FAILED  ${moduleResolution}\n${errors}` : `ok      ${moduleResolution}`)
+
+  // skipLibCheck also hides a name that a .d.ts uses and nothing declares: it becomes `any` in the app. Check the
+  // declarations themselves too, and leave out errors in those of other packages
+  const strict = `tsconfig.${moduleResolution}.declarations.json`
+  writeFileSync(
+    join(tmp, strict),
+    JSON.stringify({ compilerOptions: { ...compilerOptions, skipLibCheck: false }, files: ['consumer.ts'] }, null, 2)
+  )
+  const own = typeCheck(strict)
+    .split('\n')
+    .filter((line) => line.startsWith('node_modules/@14islands/r3f-scroll-rig/'))
+  if (own.length) failed = true
+  console.log(
+    own.length
+      ? `FAILED  ${moduleResolution} declarations\n${own.join('\n')}`
+      : `ok      ${moduleResolution} declarations`
+  )
 }
 
 if (failed) process.exit(1)

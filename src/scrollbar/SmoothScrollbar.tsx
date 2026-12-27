@@ -4,6 +4,7 @@ import Lenis, { ScrollCallback, VirtualScrollCallback } from 'lenis'
 import { useLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useCanvasStore } from '../store'
 import { config as globalConfig } from '../config'
+import { addGlobalScrollbar, GlobalScrollbar, shareControl, shareEnabled } from './globalScrollbar'
 import { ISmoothScrollbar, ScrollToTarget, ScrollToConfig } from './SmoothScrollbarTypes'
 
 const POINTER_EVENTS_ENABLE_VELOCITY = 1
@@ -34,6 +35,7 @@ const SmoothScrollbarImpl = (
   const lenis = useRef<Lenis>(undefined)
   const preventPointer = useRef(false)
   const rafInProgress = useRef(false)
+  const globalScrollbar = useRef<GlobalScrollbar>({ enabled }).current
   const globalScrollState = useCanvasStore((s) => s.scroll)
 
   // Expose lenis imperative API
@@ -70,6 +72,11 @@ const SmoothScrollbarImpl = (
     }
   }, [])
 
+  // Take part in the global state for as long as this component is mounted
+  useLayoutEffect(() => {
+    if (updateGlobalState) return addGlobalScrollbar(globalScrollbar)
+  }, [updateGlobalState])
+
   // INIT LENIS
   useLayoutEffect(() => {
     // Set up scroll containers - allows scrolling without resizing window on iOS/mobile
@@ -92,14 +99,21 @@ const SmoothScrollbarImpl = (
       ...(!enabled ? { smoothWheel: false, syncTouch: false } : {}),
     })
     lenis.current = instance
+    return () => instance.destroy()
+  }, [enabled])
+
+  // DRIVE LENIS
+  // Separate from the Lenis instance: the canvas can mount, fail or unmount while the scrollbar stays
+  useLayoutEffect(() => {
+    const instance = lenis.current
+    if (!instance) return
 
     // let r3f drive the frameloop
-    let removeEffect: () => void
     if (addEffect) {
       // ScrollbarFrameloop requests the next frame while this instance smooth scrolls
       globalConfig.smoothScrollbars.add(instance)
       let lastTime = 0
-      let animating = false // Lenis was still animating after the previous frame
+      let animating = instance.isScrolling === 'smooth' // Lenis was still animating after the previous frame
       const removeLenisEffect = addEffect((time: number) => {
         // Lenis derives its frame delta from the previous raf() call. After the loop was idle
         // that delta is the whole idle time, and the first frame would jump straight to the target.
@@ -116,44 +130,40 @@ const SmoothScrollbarImpl = (
           animating = instance.isScrolling === 'smooth'
         }
       })
-      removeEffect = () => {
+      if (animating) invalidate() // go on with a scroll that started in the other loop
+      return () => {
         removeLenisEffect()
         globalConfig.smoothScrollbars.delete(instance)
       }
-    } else {
-      // manual animation frame
-      // TODO use framer motion / popmotion render loop?
-      let _raf: number
-      function raf(time: number) {
-        lenis.current?.raf(time)
-        _raf = requestAnimationFrame(raf)
-      }
-      _raf = requestAnimationFrame(raf)
-      removeEffect = () => cancelAnimationFrame(_raf)
     }
 
-    return () => {
-      removeEffect()
-      lenis.current?.destroy()
+    // manual animation frame
+    // TODO use framer motion / popmotion render loop?
+    let _raf: number
+    function raf(time: number) {
+      instance?.raf(time)
+      _raf = requestAnimationFrame(raf)
     }
-  }, [enabled])
+    _raf = requestAnimationFrame(raf)
+    return () => cancelAnimationFrame(_raf)
+  }, [enabled, addEffect])
 
   // BIND TO LENIS SCROLL EVENT
   useLayoutEffect(() => {
     const _lenis = lenis.current
+    if (!_lenis) return
+    // update global scroll store
+    const shareScroll = ({ scroll, limit, velocity, direction, progress }: any) => {
+      globalScrollState.scrollDirection = horizontal ? 'horizontal' : 'vertical'
+      globalScrollState.y = !horizontal ? scroll : 0
+      globalScrollState.x = horizontal ? scroll : 0
+      globalScrollState.limit = limit
+      globalScrollState.velocity = velocity
+      globalScrollState.direction = direction
+      globalScrollState.progress = progress || 0 // avoid NaN from Lenis
+    }
     const _onScroll = ({ scroll, limit, velocity, direction, progress }: any) => {
-      const y = !horizontal ? scroll : 0
-      const x = horizontal ? scroll : 0
-
-      // update global scroll store
-      if (updateGlobalState) {
-        globalScrollState.y = y
-        globalScrollState.x = x
-        globalScrollState.limit = limit
-        globalScrollState.velocity = velocity
-        globalScrollState.direction = direction
-        globalScrollState.progress = progress || 0 // avoid NaN from Lenis
-      }
+      if (updateGlobalState) shareScroll({ scroll, limit, velocity, direction, progress })
 
       if (Math.abs(velocity) > POINTER_EVENTS_DISABLE_VELOCITY) {
         preventPointerEvents(true)
@@ -170,28 +180,27 @@ const SmoothScrollbarImpl = (
       if (!rafInProgress.current) invalidate()
     }
 
-    _lenis?.on('scroll', _onScroll)
+    _lenis.on('scroll', _onScroll)
 
     // update global state
     if (updateGlobalState) {
-      globalScrollState.scrollDirection = horizontal ? 'horizontal' : 'vertical'
-
       // expose global scrollTo and onScroll function to subscribe to scroll events
-      useCanvasStore.setState({
+      globalScrollbar.control = {
         __lenis: _lenis,
         scrollTo: (...args) => {
-          _lenis?.scrollTo(...args)
+          _lenis.scrollTo(...args)
           invalidate() // start the frameloop in case it's idle
         },
         onScroll: (cb: ScrollCallback) => {
-          if (!_lenis) return () => {}
           _lenis.on('scroll', cb)
           // send current scroll to the new subscriber only
           // (lenis.emit() would call every listener again: N subscribers = N² calls on mount)
           cb(_lenis)
           return () => _lenis.off('scroll', cb)
         },
-      })
+      }
+      globalScrollbar.shareScroll = () => shareScroll(_lenis)
+      shareControl()
 
       // Set current scroll position on load in case reloaded further down
       useCanvasStore.getState().scroll.y = window.scrollY
@@ -200,18 +209,15 @@ const SmoothScrollbarImpl = (
 
     // fire our internal scroll callback to update globalState
     // @ts-ignore
-    _lenis?.emit()
+    _lenis.emit()
     return () => {
-      _lenis?.off('scroll', _onScroll)
-      // reset global store
-      if (updateGlobalState)
-        useCanvasStore.setState({
-          __lenis: undefined,
-          onScroll: () => () => {},
-          scrollTo: () => {},
-        })
+      _lenis.off('scroll', _onScroll)
+      if (updateGlobalState) {
+        globalScrollbar.control = undefined
+        shareControl()
+      }
     }
-  }, [enabled])
+  }, [enabled, updateGlobalState])
 
   // Interaction events - invalidate R3F loop and enable pointer events
   useLayoutEffect(() => {
@@ -229,17 +235,11 @@ const SmoothScrollbarImpl = (
 
   // Mark as enabled in global state
   useEffect(() => {
-    if (updateGlobalState) {
-      document.documentElement.classList.toggle('js-smooth-scrollbar-enabled', enabled)
-      document.documentElement.classList.toggle('js-smooth-scrollbar-disabled', !enabled)
-      useCanvasStore.setState({ hasSmoothScrollbar: enabled })
-    }
-    return () => {
-      // cleanup
-      document.documentElement.classList.remove('js-smooth-scrollbar-enabled')
-      document.documentElement.classList.remove('js-smooth-scrollbar-disabled')
-    }
-  }, [enabled])
+    if (!updateGlobalState) return
+    globalScrollbar.enabled = enabled
+    shareEnabled()
+    return shareEnabled
+  }, [enabled, updateGlobalState])
 
   useEffect(() => {
     locked ? lenis.current?.stop() : lenis.current?.start()

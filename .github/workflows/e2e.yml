@@ -33,7 +33,9 @@ jobs:
       - run: npx tsc --noEmit -p .
       - run: npx tsc -p test/e2e
 
-      # types and file paths of every entry, as an app resolves them from the packed tarball
+      # types and file paths of every entry, as an app resolves them from the packed tarball. dist/ in git is the last
+      # release, so build this commit first. One after another: they write to the same folder
+      - run: yarn build-default && yarn build-scrollbar && yarn build-powerups
       - run: yarn test:package
 
       # Chromium renders WebGL with SwiftShader (CPU), no GPU needed

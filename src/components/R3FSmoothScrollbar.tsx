@@ -4,11 +4,18 @@ import { ISmoothScrollbar } from '../scrollbar/SmoothScrollbarTypes'
 import { addEffect, invalidate } from '@react-three/fiber'
 import { useCanvasStore } from '../store'
 
+// R3F's frameloop keeps running without a WebGL context
+const hasFrameloop = (s: { isCanvasAvailable: boolean; isContextLost: boolean }) =>
+  s.isCanvasAvailable || s.isContextLost
+
+const requestFrame = () => {
+  if (hasFrameloop(useCanvasStore.getState())) invalidate()
+}
+
+// Always the same component: with another one per frameloop, the children would mount again when the canvas is ready
 function R3FSmoothScrollbar(props: ISmoothScrollbar, ref: any) {
-  // R3F's frameloop keeps running without a WebGL context: no reason to start over with another Lenis
-  const hasFrameloop = useCanvasStore((s) => s.isCanvasAvailable || s.isContextLost)
-  if (!hasFrameloop) return <SmoothScrollbar key="native" ref={ref} {...props} />
-  return <SmoothScrollbar key="r3f" ref={ref} invalidate={invalidate} addEffect={addEffect} {...props} />
+  const isDriven = useCanvasStore(hasFrameloop)
+  return <SmoothScrollbar ref={ref} invalidate={requestFrame} addEffect={isDriven ? addEffect : undefined} {...props} />
 }
 
 export default forwardRef<any, ISmoothScrollbar>(R3FSmoothScrollbar)
