@@ -1,0 +1,314 @@
+@font-face {
+  font-family: 'Archivo Expanded';
+  src: url('/fonts/archivo-expanded-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* The sand has all the color on this page */
+:root {
+  --paper: #dcdfde;
+  --ink: #0d0f10;
+  --quiet: #4b5254;
+  --margin: clamp(18px, 2.4vw, 40px);
+  --display: 'Archivo Expanded', 'Arial Black', sans-serif;
+  --text: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 450 17px/1.45 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* above the canvas, and transparent: a background would cover the sand */
+.page {
+  position: relative;
+  z-index: 1;
+  overflow-x: clip;
+}
+
+/* -- Header -------------------------------------------------------------------------------------------------------- */
+.header {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px var(--margin);
+  font-size: 14px;
+  font-weight: 560;
+  pointer-events: none;
+}
+.header > * {
+  pointer-events: auto;
+}
+.header-name {
+  justify-self: start;
+  text-decoration: none;
+}
+.header-status {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.header-switches {
+  justify-self: end;
+  display: flex;
+  gap: 6px;
+}
+.header button,
+.header-name,
+.header-status {
+  padding: 7px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.header button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* -- Type ---------------------------------------------------------------------------------------------------------- */
+.title {
+  font: 800 clamp(34px, 6.1vw, 104px) / 0.98 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.body {
+  max-width: 34em;
+  font-size: clamp(16px, 1.3vw, 20px);
+  text-wrap: pretty;
+}
+
+/* -- Hero ---------------------------------------------------------------------------------------------------------- */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  padding: clamp(84px, 13svh, 130px) var(--margin) 0;
+}
+.hero-lead {
+  width: fit-content;
+  max-width: 23em;
+  font-size: clamp(17px, 1.55vw, 23px);
+  line-height: 1.3;
+  font-weight: 520;
+  text-wrap: balance;
+}
+.hero-title {
+  margin-top: 13svh;
+  width: 100%;
+  font: 800 min(24.6vw, 43svh) / 0.79 var(--display);
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+  outline: none;
+  caret-color: #c4602f;
+}
+
+/* -- One image ----------------------------------------------------------------------------------------------------- */
+.photo {
+  position: relative;
+}
+/* where the sand goes. No background: the canvas is behind the page */
+html.js-has-global-canvas .photo {
+  outline: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* No WebGPU, or the sand is switched off. The rig's class only knows about a canvas that failed */
+html:not(.js-has-global-canvas) .photo img {
+  visibility: visible;
+}
+.mould {
+  padding: 26svh var(--margin) 0;
+}
+.mould-text,
+.islands-text {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  align-items: end;
+  gap: 32px clamp(24px, 6vw, 110px);
+}
+.mould-photo {
+  width: min(100%, 118svh);
+  aspect-ratio: 16 / 9;
+  margin: 34svh auto 0;
+}
+
+/* -- Fourteen ------------------------------------------------------------------------------------------------------ */
+.islands {
+  padding: 46svh var(--margin) 0;
+}
+.islands-controls {
+  grid-column: 2;
+  display: grid;
+  gap: 10px;
+  max-width: 340px;
+  font-weight: 560;
+  font-size: 15px;
+}
+.islands-controls label {
+  display: grid;
+  grid-template-columns: 5em 1fr 3em;
+  align-items: center;
+  gap: 12px;
+}
+.islands-controls output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+input[type='range'] {
+  width: 100%;
+  height: 28px;
+  accent-color: var(--ink);
+}
+.islands-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: var(--gap);
+  margin-top: 26svh;
+}
+.islands-grid .photo {
+  aspect-ratio: 4 / 5;
+}
+
+/* -- Gravity ------------------------------------------------------------------------------------------------------- */
+.gravity {
+  height: 520vh;
+  margin-top: 80svh;
+}
+.gravity-screen {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  padding: 0 var(--margin);
+  text-align: center;
+}
+.gravity-title {
+  max-width: 7.6em;
+  font: 800 clamp(44px, 10.2vw, 178px) / 0.86 var(--display);
+  letter-spacing: -0.05em;
+}
+.gravity-text {
+  max-width: 27em;
+}
+
+/* -- Beach --------------------------------------------------------------------------------------------------------- */
+.beach-text {
+  padding: 40svh var(--margin) 0;
+}
+.beach-photo {
+  position: relative;
+  margin-top: 30svh;
+}
+.beach-photo .photo {
+  height: 100svh;
+}
+.beach-over {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  padding: var(--margin);
+}
+.beach-over nav,
+.install {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 18px;
+  border-radius: 24px;
+  background: var(--paper);
+  font-weight: 560;
+}
+.install code {
+  font:
+    500 14px/1.4 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+}
+.credits {
+  padding: 18px var(--margin) 22px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+@media (max-width: 760px) {
+  .header {
+    grid-template-columns: 1fr auto;
+  }
+  .header-status {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+  .hero {
+    padding-top: 118px;
+  }
+  .hero-title {
+    margin-top: 24svh;
+    font-size: 24vw;
+  }
+  .mould-text,
+  .islands-text {
+    grid-template-columns: 1fr;
+  }
+  .islands-controls {
+    grid-column: 1;
+  }
+  .mould-photo {
+    aspect-ratio: 4 / 5;
+  }
+}

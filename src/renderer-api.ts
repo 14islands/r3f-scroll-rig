@@ -6,6 +6,19 @@ import { setAllCulled } from './utils/helpers'
 
 const viewportSize = new Vector2()
 
+// `top` is the distance from the bottom edge of the canvas, as WebGL counts. WebGPURenderer counts from the top edge,
+// also when it falls back to WebGL 2
+const fromOrigin = (gl: any, top: number, height: number) =>
+  gl.isWebGPURenderer ? gl.getSize(viewportSize).y - top - height : top
+
+// The browser empties a WebGL canvas between frames. WebGPURenderer draws into a texture that keeps the last frame, and
+// viewports turn `autoClear` off. Right before the first pass, so a frame that draws nothing keeps showing the last one
+export const clearLastFrame = (gl: any) => {
+  if (!config.clearPending) return
+  config.clearPending = false
+  gl.clear()
+}
+
 // Flag that we need global rendering (full screen)
 // Layer 0 is always included in a global render pass
 export const requestRender = (layers = [0]) => {
@@ -27,8 +40,9 @@ export const renderScissor = ({
   clearDepth = false,
 }: any) => {
   if (!scene || !camera) return
+  clearLastFrame(gl)
   gl.autoClear = autoClear
-  gl.setScissor(left, top, width, height)
+  gl.setScissor(left, fromOrigin(gl, top, height), width, height)
   gl.setScissorTest(true)
   camera.layers.set(layer)
   clearDepth && gl.clearDepth()
@@ -51,10 +65,12 @@ export const renderViewport = ({
   clearDepth = false,
 }: any) => {
   if (!scene || !camera) return
+  clearLastFrame(gl)
   gl.getSize(viewportSize)
   gl.autoClear = autoClear
-  gl.setViewport(left, top, width, height)
-  gl.setScissor(left, top, width, height)
+  const y = fromOrigin(gl, top, height)
+  gl.setViewport(left, y, width, height)
+  gl.setScissor(left, y, width, height)
   gl.setScissorTest(scissor)
   camera.layers.set(layer)
   clearDepth && gl.clearDepth()

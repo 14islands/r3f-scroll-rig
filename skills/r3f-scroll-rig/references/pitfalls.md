@@ -8,6 +8,7 @@
 | Images are gone after the phone was locked or the page was in the background | The browser took the WebGL context. The rig sets `isCanvasAvailable` to `false` and shows elements hidden with `styles` until it's back. Elements you hide with your own CSS stay hidden: use `html:not(.js-global-canvas-error)` in the selector |
 | After that, one effect stays empty while the rest is back | It lives in a render target of your own. Draw it again when `isCanvasAvailable` turns `true` |
 | Neither mesh nor fallback without WebGL | `hasSmoothScrollbar` is still true. Check `isCanvasAvailable` too |
+| Images are gone when the site doesn't mount `GlobalCanvas`, in a browser without WebGPU or with WebGL switched off | `styles.hiddenWhenSmooth` hides the element until the canvas fails or `SmoothScrollbar` is disabled, and a canvas that never mounted didn't fail. `html:not(.js-has-global-canvas) .my-image { visibility: visible }` |
 | The canvas runs and nothing shows | A section, wrapper or `main` has an opaque background in front of it. Put the color on `<body>` |
 | | The element has no height yet. Give it an `aspect-ratio` |
 | | A sibling suspends and there's no `<Suspense>` around it inside the scene |
@@ -69,6 +70,17 @@
 | Photos look washed out or too contrasty | Tone mapping. `flat` on `GlobalCanvas`, or `toneMapped={false}` on the material. For your own shader: `texture.colorSpace = SRGBColorSpace` and `#include <colorspace_fragment>` at the end (`encodings_fragment` before three r154) |
 | `EffectComposer` renders black, or twice | `<GlobalCanvas globalRender={false}>`, so the composer is the only one that renders |
 | A `ViewportScrollScene` disappears behind the effects, or doesn't get them | It renders on its own. Give it a `priority` above the composer's and `hud`. Effects never apply to it |
+
+## WebGPU
+
+| What you see | Cause and fix |
+| --- | --- |
+| `.render() called before the backend is initialized` | `gl` has to be an async function that does `await renderer.init()` before it returns the `WebGPURenderer`. R3F 8 doesn't wait for it: use R3F 9 |
+| A material draws nothing, `Material "ShaderMaterial" is not compatible` in the console | `WebGPURenderer` has no GLSL materials. Use a node material with TSL. `WebGLImage` from the powerups is a GLSL material too |
+| `EffectComposer` from `postprocessing` doesn't work | It's made for `WebGLRenderer`. Use three's node-based post-processing with `<GlobalCanvas globalRender={false}>` |
+| Meshes trail behind the page by a frame after a compute pass | The pass runs before the rig has moved its scenes. Give its `useFrame` a priority between 1 and 999 |
+| Thousands of small instanced quads are slow | Each instance starts its own vertex batch on many GPUs. Draw one mesh with four vertices per particle and read the storage buffer with `vertexIndex` |
+| A shader error at `If()`: a function that doesn't return a value | The callback returned the node of its last line. Give it braces: `If(x, () => { atomicStore(a, 0) })` |
 
 ## Loading
 

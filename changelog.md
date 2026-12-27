@@ -12,6 +12,12 @@
   - Removed `@juggle/resize-observer` (every supported browser has `ResizeObserver`), `query-string` (`?debug` is read with `URLSearchParams`) and `debounce`.
   - Removed `supports-webp`. It decoded a test image whenever the rig's module loaded, to decide whether `useImageAsTexture` adds `image/webp` to its `Accept` header. Every browser that fetches with `ImageBitmapLoader` (Chromium, Firefox 98+) decodes webp, so the header now always has it, also on a first request that started before the test finished.
   - Types are built with `@types/react` 19 and use `React.JSX.Element`. React 18 apps need `@types/react` 18.2.6 or newer, the first with `React.JSX`.
+- WebGPU
+  - New: the rig runs on three's `WebGPURenderer` (R3F 9, three r171 or newer). `gl` on `GlobalCanvas` takes a function that creates the renderer, async or not. It was spread into an object before, so a function was ignored. Tested on both of its backends, WebGPU and WebGL 2.
+  - New: viewports and scissors of `ViewportScrollScene` and `ScrollScene scissor` are measured from the top edge on this renderer. The canvas is cleared once per frame, which `WebGPURenderer` doesn't do with `autoClear` off: a viewport left its last frame behind.
+  - New: a lost GPU device shows the HTML version of the page, like a lost WebGL context.
+  - The `debug` mesh is a `MeshBasicMaterial`, a `ShaderMaterial` doesn't work there.
+  - New: `showcase-webgpu/`, a site where the images are made of sand that collides with the page's text.
 - Coding agents
   - New: the package ships an agent skill (`skills/r3f-scroll-rig`): setup for Vite and Next.js, which component to use, examples to copy, and what goes wrong with the cause and the fix. The examples run in the browser test suite.
   - New: `skills/r3f-scroll-rig/scripts/check-scroll.mjs` scrolls a page like a finger or a wheel, and compares every screen the browser shows with the same position at rest. It reports meshes that lag, jump or blink, and saves the worst screens.

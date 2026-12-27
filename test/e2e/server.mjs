@@ -118,6 +118,8 @@ const options = {
   entryPoints: {
     app: path.join(here, 'fixtures/app.tsx'),
     'scrollbar-only': path.join(here, 'fixtures/scrollbar-only.tsx'),
+    // three.js has WebGPURenderer as an export of its own from r171
+    ...(Number(versions.three.split('.')[1]) >= 171 && { webgpu: path.join(here, 'fixtures/webgpu.tsx') }),
   },
   outdir,
   bundle: true,
@@ -401,6 +403,7 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/' || url.pathname === '/index.html') return send(200, 'text/html', page('app'))
   if (url.pathname === '/scrollbar-only.html') return send(200, 'text/html', page('scrollbar-only'))
+  if (url.pathname === '/webgpu.html') return send(200, 'text/html', page('webgpu'))
   if (url.pathname === '/ssr') {
     // built on the first request: most runs don't need it
     ssr ??= buildSsr()

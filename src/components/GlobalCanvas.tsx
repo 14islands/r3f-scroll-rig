@@ -80,6 +80,9 @@ function canvasStyle(style: CSSProperties = {}, scrollWithPage: boolean, oversca
   }
 }
 
+// `gl` can be a function that makes the renderer (`WebGPURenderer`), or a renderer. Default options are for neither
+const makesRenderer = (gl: any) => typeof gl === 'function' || typeof gl?.render === 'function'
+
 // The canvas is sticky inside of the rail. CanvasPosition sets its top and height.
 const railStyle = ({ left = 0, right = 0 }: CSSProperties = {}): CSSProperties => ({
   position: 'absolute',
@@ -168,11 +171,15 @@ const GlobalCanvasImpl = ({
         manual: true,
       }}
       // Some sane defaults
-      gl={{
-        // https://blog.tojicode.com/2013/12/failifmajorperformancecaveat-with-great.html
-        failIfMajorPerformanceCaveat: true, // skip webgl if slow device
-        ...gl,
-      }}
+      gl={
+        makesRenderer(gl)
+          ? gl
+          : {
+              // https://blog.tojicode.com/2013/12/failifmajorperformancecaveat-with-great.html
+              failIfMajorPerformanceCaveat: true, // skip webgl if slow device
+              ...gl,
+            }
+      }
       resize={{ scroll: false, debounce: 0 }}
       // default styles
       style={canvasStyle(style, scrollWithPage, overscan)}

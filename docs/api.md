@@ -200,6 +200,14 @@ import { styles, useScrollRig } from '@14islands/r3f-scroll-rig'
 
 Render the WebGL part, and hide your own fallback, only when `isCanvasAvailable` from [useScrollRig](#usescrollrig) is true. Check `hasSmoothScrollbar` too if the scene should go away with `<SmoothScrollbar enabled={false} />`, for reduced motion for instance. It stays true when WebGL fails.
 
+If you leave the `GlobalCanvas` out on purpose, for browsers without WebGPU or behind a switch, nothing failed and these classes keep hiding the elements. Show them with CSS:
+
+```css
+html:not(.js-has-global-canvas) .my-image {
+  visibility: visible;
+}
+```
+
 For your own CSS, `<html>` gets `js-has-global-canvas` or `js-global-canvas-error`, and `js-smooth-scrollbar-enabled` or `js-smooth-scrollbar-disabled`. The `onError` prop is called when WebGL fails to start.
 
 WebGL that would be very slow counts as failed (`failIfMajorPerformanceCaveat`). That can include browsers without a GPU: pass `gl={{ failIfMajorPerformanceCaveat: false }}` to test in one.
@@ -222,6 +230,33 @@ This is for useful if you want to wrap the global children in a `Suspense` to pr
   )}
 </GlobalCanvas>
 ```
+
+#### With WebGPU
+
+Needs R3F 9 and three r171 or newer. Pass a function as `gl` that creates a `WebGPURenderer` and waits for it:
+
+```jsx
+import { GlobalCanvas } from '@14islands/r3f-scroll-rig'
+import { WebGPURenderer } from 'three/webgpu'
+
+async function createRenderer(props) {
+  const renderer = new WebGPURenderer(props)
+  await renderer.init()
+  return renderer
+}
+
+export const Canvas = () => <GlobalCanvas gl={createRenderer} />
+```
+
+`ScrollScene`, `ViewportScrollScene`, the hooks and `frameloop="demand"` work the same. In a browser without WebGPU, three falls back to WebGL 2 by itself.
+
+- `ShaderMaterial` and `onBeforeCompile` don't exist on this renderer, so `WebGLImage` from the powerups doesn't either. Use node materials and TSL from `three/tsl`.
+- Pass-based post-processing (`postprocessing`, `@react-three/postprocessing`) is for `WebGLRenderer`. Use three's own node-based version with `globalRender={false}`.
+- The rig clears the canvas once per frame, before the first scene is drawn.
+- When the browser takes the GPU away, the page falls back to HTML like it does [with WebGL](#when-the-browser-takes-webgl-away). three doesn't recover from that, so it stays that way until the canvas mounts again.
+- Compute passes run from a `useFrame` with a priority between 1 and 999: the rig has moved its scenes by then and hasn't drawn yet.
+
+[`showcase-webgpu`](https://github.com/14islands/r3f-scroll-rig/tree/develop/showcase-webgpu) is a complete site on this renderer: a particle simulation that collides with the page's HTML.
 
 #### When the browser takes WebGL away
 
