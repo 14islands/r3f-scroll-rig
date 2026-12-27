@@ -243,10 +243,10 @@ Worth noting:
 - supports horizontal scroll, adding `horizontal: true` will create a horizontal Lenis instance and will scroll the scene along the x axis.
 
 ```jsx
-import { SmoothScrollbar } from '@14islands/r3f-scroll-rig'
+import { GlobalCanvas, SmoothScrollbar } from '@14islands/r3f-scroll-rig'
 
 // _app.jsx
-function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps }) {
   return (
     <>
       <SmoothScrollbar />
